@@ -1,6 +1,6 @@
 // F08 · ATS de turno sectorial (piloto Depósito / Logística; obra BORRADOR 27/10/2026).
 // Decisiones D-01…D-16 (20/10/2026). ATS de obra: sector «obra» + x_ot_id → OF (project.project).
-//   GET  /api/v1/ats/catalogo        → turnos, controles F08_DEP/F08_LOG(/F08_OBRA si habilitado), personas, empresas
+//   GET  /api/v1/ats/catalogo        → turnos, controles por formulario (x_hys_formulario: F08_DEP/F08_LOG/F08_OBRA y los que cree HyS), personas, empresas
 //   GET  /api/v1/ats?sector=&fecha=  → ATS del día
 //   POST /api/v1/ats                 → create x_hys_ats (+ x_ot_id si obra)
 // HYS_ATS_OBRA=1|0 fuerza obra; vacío = auto (fields_get: valor «obra» en x_sector + campo x_ot_id).
@@ -23,16 +23,32 @@ export function normalizarCodigoSector(c) {
   return String(c).trim().toLowerCase().replace(/\s+/g, "_");
 }
 
+/** Formularios editables de Odoo (x_hys_formulario, tipo ATS; 27/11/2026) → Map id → código.
+ *  Sin el modelo (Odoo sin migrar o rollback) o vacío → null: se usa la selection vieja (x_plantilla / x_formulario). */
+export async function leerFormulariosOdoo(ej) {
+  try {
+    const r = await ej("x_hys_formulario", "search_read", [[["x_tipo", "=", "ats"]]], { fields: ["id", "x_codigo"], order: "x_secuencia, id" });
+    const ok = (Array.isArray(r) ? r : []).filter((f) => Number.isInteger(f.id) && f.x_codigo);
+    return ok.length ? new Map(ok.map((f) => [f.id, String(f.x_codigo)])) : null;
+  } catch (e) {
+    console.log("ats: sin modelo x_hys_formulario, uso la selection de plantillas", e instanceof ErrorOdoo ? e.message : e?.name);
+    return null;
+  }
+}
+const m2oNum = (v) => (Array.isArray(v) ? v[0] : Number.isInteger(v) ? v : null);
+
 /** Tabla de sectores de Odoo (x_hys_sector, ámbito ATS) → {codigo: {id, nombre, plantilla, requiere_ot}}.
+ *  plantilla = código del formulario del sector (x_formulario_id) si hay formularios; si no, x_plantilla (selection vieja).
  *  Sin la tabla (Odoo sin migrar) o vacía → null (el que llama usa SECTORES, la selection vieja). */
-export async function leerSectoresOdoo(ej) {
+export async function leerSectoresOdoo(ej, formularios = null) {
   try {
     const r = await ej("x_hys_sector", "search_read", [[["x_active", "=", true], ["x_ambito", "in", ["ats", "ambos", false]]]],
-      { fields: ["id", "x_name", "x_codigo", "x_plantilla", "x_requiere_ot", "x_secuencia"], order: "x_secuencia, id" });
+      { fields: ["id", "x_name", "x_codigo", "x_plantilla", "x_requiere_ot", "x_secuencia", ...(formularios ? ["x_formulario_id"] : [])], order: "x_secuencia, id" });
     if (!Array.isArray(r) || !r.length) return null;
     return Object.fromEntries(r.map((x) => {
       const codigo = normalizarCodigoSector(x.x_codigo) || `sec_${x.id}`;
-      return [codigo, { id: x.id, nombre: x.x_name, plantilla: x.x_plantilla || SECTORES[codigo]?.plantilla || SECTORES[x.x_codigo]?.plantilla || "F08_DEP", requiere_ot: !!x.x_requiere_ot }];
+      const deFormulario = formularios?.get(m2oNum(x.x_formulario_id)) || null;
+      return [codigo, { id: x.id, nombre: x.x_name, plantilla: deFormulario || x.x_plantilla || SECTORES[codigo]?.plantilla || SECTORES[x.x_codigo]?.plantilla || "F08_DEP", requiere_ot: !!x.x_requiere_ot }];
     }));
   } catch (e) {
     console.log("ats: sin tabla x_hys_sector, uso la selection x_sector", e instanceof ErrorOdoo ? e.message : e?.name);
@@ -254,13 +270,20 @@ export function crearAts(cliente, { catalogos, departamentos = leerDepartamentos
   }
 
   async function leerCatalogoOdoo() {
-    const tabla = await leerSectoresOdoo(ej);
+    const formularios = await leerFormulariosOdoo(ej);
+    const tabla = await leerSectoresOdoo(ej, formularios);
     const sectores = tabla || SECTORES;
     const plantillas = [...new Set(["F08_DEP", "F08_LOG", "F08_OBRA", ...Object.values(sectores).map((s) => s.plantilla)])];
+    // Ítems: por formulario editable (x_formulario_id) y, por compatibilidad, por la selection vieja x_formulario.
+    const domItems = formularios
+      ? ["&", ["x_active", "=", true], "|", ["x_formulario_id", "in", [...formularios.keys()]], ["x_formulario", "in", plantillas]]
+      : [["x_formulario", "in", plantillas], ["x_active", "=", true]];
+    const camposItem = ["id", "x_codigo", "x_name", "x_formulario", "x_bloque", "x_critico", "x_secuencia", "x_admite_na", "x_version", ...(formularios ? ["x_formulario_id"] : [])];
     const camposTurno = ["id", "x_name", "x_codigo", "x_sector", "x_hora_inicio", "x_dias", "x_encargado_id", "x_autoriza_id", "x_codigo_ats", "x_secuencia", ...(tabla ? ["x_sector_id"] : [])];
     const [turnosOdoo, items, cfg] = await Promise.all([
       ej("x_hys_turno", "search_read", [[["x_active", "=", true]]], { fields: camposTurno, order: tabla ? "x_secuencia, id" : "x_sector, x_secuencia, id" }),
-      ej("x_hys_item_plantilla", "search_read", [[["x_formulario", "in", plantillas], ["x_active", "=", true]]], { fields: ["id", "x_codigo", "x_name", "x_formulario", "x_bloque", "x_critico", "x_secuencia", "x_admite_na", "x_version"], order: "x_formulario, x_secuencia, id" }),
+      ej("x_hys_item_plantilla", "search_read", [domItems], { fields: camposItem, order: "x_secuencia, id" })
+        .then((r) => (r || []).map((x) => ({ ...x, x_formulario: formularios?.get(m2oNum(x.x_formulario_id)) || x.x_formulario || null }))),
       ej("x_hys_config", "search_read", [[]], { fields: ["x_ats_min_justif", "x_ats_horas_tardia"], limit: 1 })]);
     // Empresas: si la cuenta no puede leer alguna, se ofrece igual con su id (Odoo valida al guardar).
     const comp = empresasIds.length ? await ej("res.company", "search_read", [[["id", "in", empresasIds]]], { fields: ["id", "name"] })
