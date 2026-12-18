@@ -183,7 +183,9 @@ export async function montarAsistente(cont, def) {
     const caja = env?.estado === "enviado"
       ? (prueba
         ? h("div", { class: "resultado prueba", id: "resultado" }, h("p", { class: "grande" }, `💾 ${TEXTO_PRUEBA}`),
-          h("p", {}, `${env.respuesta?.name || ""}`), h("p", { class: "ayuda" }, "Los datos quedaron en este celular. No cuentan como cargados en Odoo."))
+          h("p", {}, `${env.respuesta?.name || ""}`),
+          env.formulario === "F08" && env.respuesta?.texto_validez ? h("p", { class: "ayuda" }, env.respuesta.texto_validez) : "",
+          h("p", { class: "ayuda" }, "Los datos quedaron en este celular. No cuentan como cargados en Odoo."))
         : h("div", { class: "resultado ok", id: "resultado" }, h("p", { class: "grande" }, "✅ Enviado a Odoo"), h("p", {}, `${env.respuesta.name}`),
           env.respuesta.aviso ? aviso(env.respuesta.aviso, "alerta") : "",
           env.formulario === "F08" ? h("p", {}, botonPdfAts(env, { clase: "btn primario" })) : ""))

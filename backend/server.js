@@ -18,9 +18,9 @@
 //   POST /api/v1/fichas           → (sesión) create de x_hys_ficha (BORRADOR) + hitos; 201 nueva, 200 repetida, 409 si la OT ya tiene Ficha
 //   GET  /api/v1/inspecciones/catalogo?formulario=F02|F03|F04[&lugar=][&ot=] → (sesión) ítems (F03/F04), sectores de visita y programadas de hoy
 //   GET  /api/v1/ats/catalogo     → (sesión) F08: sectores, turnos, controles por sector y personas del sector (caché 5 min)
-//   GET  /api/v1/ats?sector=&fecha= → (sesión) ATS de ese sector y día (aviso «ya hay ATS para este turno»)
+//   GET  /api/v1/ats?sector=&fecha= → (sesión) ATS de ese sector y día (ATS del sector que cubren ese día, con su validez)
 //   GET  /api/v1/ats/:id/pdf      → (sesión) PDF imprimible del ATS (reporte de Odoo); encargado solo su sector
-//   POST /api/v1/ats              → (sesión) create de x_hys_ats + controles + tareas; 201 nuevo, 200 repetido, 409 si el turno ya tiene ATS válido
+//   POST /api/v1/ats              → (sesión) create de x_hys_ats + controles + tareas; 201 nuevo, 200 repetido, varios ATS por día y sector permitidos
 
 import http from "node:http";
 import { crearCliente, ErrorOdoo } from "./odoo.js";
@@ -232,7 +232,6 @@ const servidor = http.createServer(async (req, res) => {
         log(`ats: ${r.estado === 201 ? "creado" : "repetido"} id ${r.cuerpo.id} ${r.cuerpo.name || ""}`);
         return json(res, r.estado, r.cuerpo);
       } catch (e) {
-        if (e instanceof ErrorEntrada && e.estado === 409) log("ats: rechazado, el turno ya tiene ATS");
         if (e instanceof ErrorEntrada && e.estado === 413) req.resume();
         return responderError(res, e, "ats");
       }

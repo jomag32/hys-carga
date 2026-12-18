@@ -52,8 +52,21 @@ const mitad = (d, ctx, n) => { const it = items(d, ctx); const m = Math.ceil(it.
 const criticoEnNo = (d, ctx) => items(d, ctx).some((it) => it.x_critico && d.respuestas?.[it.id]?.respuesta === "no");
 const opc = (ctx) => ({ naJustificado: true, medida: true, minJustif: ctx.cat.min_justificacion_na || 10 });
 const nombreSector = (ctx, s) => ctx.cat.sectores.find(([k]) => k === s)?.[1] || s;
-// ¿Ya hay un ATS válido para este turno? (uno «No autorizado» se puede rehacer: D-10)
-const bloqueante = (d) => (d.previos || []).find((a) => a.turno_id === d.turno?.id && a.resultado !== "no_autorizado");
+// Varios ATS por día y por sector (Jorge, 18/12/2026): ya no se bloquea si hay otro ATS del turno.
+// El último ATS «No autorizado» de ese turno se puede rehacer y el nuevo lo reemplaza (D-10).
+const ultimoDelTurno = (d) => (d.previos || []).filter((a) => a.turno_id === d.turno?.id).slice(-1)[0] || null;
+const rehaceNoAutorizado = (d) => { const u = ultimoDelTurno(d); return u && u.resultado === "no_autorizado" ? u : null; };
+
+// Validez: de 1 a 5 días CORRIDOS, contando el día de la fecha del turno. Vence = fecha + (días − 1).
+const MAX_DIAS_VALIDEZ = 5;
+const DIAS_VALIDEZ = Array.from({ length: MAX_DIAS_VALIDEZ }, (_, i) => [i + 1, i === 0 ? "1 día" : String(i + 1) + " días"]);
+const sumarDias = (fecha, n) => new Date(Date.parse(fecha + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+const ddmmaaaa = (f) => (typeof f === "string" && /^\d{4}-\d{2}-\d{2}/.test(f) ? f.slice(8, 10) + "/" + f.slice(5, 7) + "/" + f.slice(0, 4) : "");
+export function textoValidez(fecha, dias) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha || "")) return "";
+  const n = Number(dias) >= 1 ? Number(dias) : 1;
+  return "Válido desde " + ddmmaaaa(fecha) + " hasta " + ddmmaaaa(sumarDias(fecha, n - 1));
+}
 
 const CLAVE_EMPRESA = "hys_f08_empresa";
 const empresas = (ctx) => ctx.cat.empresas || [];
@@ -99,7 +112,7 @@ export default {
     // Encargado: su sector. Inspector en sector planta: ese. Inspector en OF: «obra» (si el catálogo lo trae).
     let sector = u?.rol_hys === "encargado" ? (u.sector || null) : (sectorDeSesion(s.obra) || undefined);
     if (!sector && esObraReal(s.obra)) sector = "obra";
-    return { fecha: hoyIso(), respuestas: {}, tareas: [], fuera_rutina: "no", sector,
+    return { fecha: hoyIso(), dias_validez: 1, respuestas: {}, tareas: [], fuera_rutina: "no", sector,
       ot_id: esObraReal(s.obra) ? s.obra.id : null, ot_nombre: esObraReal(s.obra) ? (s.obra.name || lugarCorto(s.obra)) : null };
   },
   pasos: [
@@ -107,8 +120,9 @@ export default {
       titulo: "Sector y turno",
       dibujar: (d, ctx) => {
         buscarPrevios(d, ctx);
-        const ya = bloqueante(d);
-        const rehace = (d.previos || []).find((a) => a.turno_id === d.turno?.id && a.resultado === "no_autorizado");
+        const previosTurno = (d.previos || []).filter((a) => a.turno_id === d.turno?.id);
+        const rehace = rehaceNoAutorizado(d);
+        if (!(Number(d.dias_validez) >= 1 && Number(d.dias_validez) <= MAX_DIAS_VALIDEZ)) d.dias_validez = 1;
         const ponerResponsables = (t) => { d.encargado_id = t.encargado_id || d.encargado_id || null; d.autoriza_id = t.autoriza_id || d.autoriza_id || null; };
         const ses = leerSesion();
         const enObra = esObraReal(ses.obra);
@@ -130,14 +144,18 @@ export default {
               ctx.refrescar(); }
           }),
           campoTexto(d, "fecha", "Fecha del turno", { tipo: "date", requerido: true, alCambiar: () => ctx.refrescar() }),
+          campoOpciones(d, "dias_validez", "¿Cuántos días vale este ATS?", DIAS_VALIDEZ, {
+            columnas: 3, requerido: true, ayuda: "Días corridos, contando el día de la fecha. Máximo 5 (por ejemplo, de lunes a viernes).",
+            alCambiar: () => ctx.refrescar() }),
+          d.fecha && aviso(textoValidez(d.fecha, d.dias_validez) + ".", "info"),
           d.sector && selectorTurno(d, ctx.cat.turnos, "turno", { alCambiar: (t) => { ponerResponsables(t); proponerEmpresa(d, ctx); ctx.refrescar(); } }),
-          ya && aviso(`Ya hay un ATS para este turno (${ya.name || "cargado"}). No se carga otro: si hay que corregirlo, avisá a HyS.`, "error"),
+          d.turno && previosTurno.length && !rehace && aviso(`Este turno ya tiene ${previosTurno.length === 1 ? "un ATS" : previosTurno.length + " ATS"} (${previosTurno.map((a) => (a.name || "cargado") + (a.vencido ? ", vencido" : "")).join(", ")}). Podés cargar otro si hace falta.`, "info"),
           rehace && aviso(`El ATS anterior de este turno (${rehace.name}) quedó «No autorizado». Este lo reemplaza.`, "alerta")].filter(Boolean);
       },
       validar: (d, ctx) => (empresas(ctx).length && !d.empresa_id ? "Elegí la empresa." : !d.sector ? "Elegí el sector."
         : d.sector === "obra" && !Number.isInteger(d.ot_id) ? "El ATS de obra necesita la OF de la sesión: volvé a ingresar eligiendo Obra y la OF."
-        : !d.fecha ? "Cargá la fecha." : !d.turno ? "Elegí el turno."
-        : bloqueante(d) ? "Ya hay un ATS para este turno." : null)
+        : !d.fecha ? "Cargá la fecha." : !(Number(d.dias_validez) >= 1 && Number(d.dias_validez) <= MAX_DIAS_VALIDEZ) ? "Elegí cuántos días vale el ATS (de 1 a 5)."
+        : !d.turno ? "Elegí el turno." : null)
     },
     {
       titulo: "Actividades y responsables",
@@ -202,7 +220,7 @@ export default {
     ...(empresas(ctx).length ? [["Empresa", empresas(ctx).find((e) => e.id === d.empresa_id)?.nombre || ""]] : []),
     ["Sector", nombreSector(ctx, d.sector)],
     ...(d.sector === "obra" ? [["OF", d.ot_nombre || (d.ot_id ? `proyecto ${d.ot_id}` : "—")]] : []),
-    ["Fecha", d.fecha], ["Turno", d.turno ? `${d.turno.nombre} · ${d.turno.inicio}` : ""],
+    ["Fecha", d.fecha], ["Validez", (Number(d.dias_validez) === 1 ? "1 día corrido" : (d.dias_validez || 1) + " días corridos") + " · " + textoValidez(d.fecha, d.dias_validez)], ["Turno", d.turno ? `${d.turno.nombre} · ${d.turno.inicio}` : ""],
     ["Actividades", d.actividades],
     ["Controles", resumenChecklist(items(d, ctx), d)],
     ["Fuera de rutina", d.fuera_rutina === "si" ? `Sí · ${d.tareas.filter((t) => t.paso).length} tarea(s)` : "No"],
@@ -214,7 +232,7 @@ export default {
     delete control.x_cargado_por; delete control.x_idempotency_key; // los pone el backend (sesión y clave del cuerpo)
     const yo = leerSesion().usuario;
     const vals = {
-      x_sector: d.sector, x_turno_id: d.turno.id, x_fecha: d.fecha,
+      x_sector: d.sector, x_turno_id: d.turno.id, x_fecha: d.fecha, x_dias_validez: Number(d.dias_validez) || 1,
       x_actividades: d.actividades, x_encargado_id: Number(d.encargado_id), x_autoriza_id: Number(d.autoriza_id),
       x_linea_ids: lineas, x_fuera_rutina: d.fuera_rutina,
       x_tarea_ids: d.fuera_rutina === "si" ? d.tareas.filter((t) => t.paso?.trim()).map((t) => [0, 0, {

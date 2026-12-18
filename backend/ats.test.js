@@ -137,14 +137,21 @@ test("misma clave → 200 repetido sin duplicar", async () => {
   assert.equal(r2.estado, 200); assert.equal(otro.db.x_hys_ats.length, 1);
 });
 
-test("segundo ATS del mismo turno → 409; tras «No autorizado» se permite y lo reemplaza", async () => {
+test("varios ATS por día y sector: el segundo ATS del mismo turno se acepta (sin bloqueo D-09) y no «reemplaza» al anterior autorizado", async () => {
   const { api, db } = armar();
   await api.recibir(cuerpo(), { sesion: SES });
-  await err(api.recibir(cuerpo({}, { clave: K(2) }), { sesion: SES }), 409, /Ya hay un ATS/);
+  const r2 = await api.recibir(cuerpo({ x_actividades: "Otra tarea del mismo sector" }, { clave: K(2) }), { sesion: SES });
+  assert.equal(r2.estado, 201); assert.equal(db.x_hys_ats.length, 2);
+  assert.equal(db.x_hys_ats[1].x_ats_anterior_id, undefined);
+  // Doble envío accidental del MISMO formulario (misma clave) sigue sin duplicar.
+  const rep = await api.recibir(cuerpo({ x_actividades: "Otra tarea del mismo sector" }, { clave: K(2) }), { sesion: SES });
+  assert.equal(rep.estado, 200); assert.equal(rep.cuerpo.repetido, true); assert.equal(db.x_hys_ats.length, 2);
+});
+
+test("tras «No autorizado» el nuevo ATS lo reemplaza (D-10)", async () => {
   const b = armar({ previos: [{ id: 60, x_name: "ATS-2026-00060", x_sector: "deposito", x_fecha: "2026-10-20", x_turno_id: [1, "J"], x_resultado: "no_autorizado", x_idempotency_key: K(9) }] });
   const r = await b.api.recibir(cuerpo({}, { clave: K(3) }), { sesion: SES });
   assert.equal(r.estado, 201); assert.equal(b.db.x_hys_ats[1].x_ats_anterior_id, 60);
-  assert.equal(db.x_hys_ats.length, 1);
 });
 
 test("crítico ★ en «No»: no puede ser Autorizado; tras corrección pide texto; no autorizado pasa", async () => {

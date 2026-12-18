@@ -1,0 +1,25 @@
+<search>
+  <field name="x_name"/><field name="x_encargado_id"/><field name="x_turno_id"/>
+  <filter name="hoy" string="Hoy" domain="[('x_fecha','=',context_today().strftime('%Y-%m-%d'))]"/>
+  <filter name="semana" string="Últimos 7 días" domain="[('x_fecha','&gt;=',(context_today() - relativedelta(days=7)).strftime('%Y-%m-%d'))]"/>
+  <separator/>
+  <filter name="deposito" string="Depósito Central" domain="[('x_sector_id.x_codigo','=','deposito')]"/>
+  <filter name="logistica" string="Logística y Mant." domain="[('x_sector_id.x_codigo','=','logistica')]"/>
+  <filter name="obra" string="Obra" domain="[('x_sector_id.x_codigo','=','obra')]"/>
+  <separator/>
+  <filter name="no_aut" string="No autorizado" domain="[('x_resultado','=','no_autorizado')]"/>
+  <filter name="critico" string="Crítico en No" domain="[('x_critico_en_no','=',True)]"/>
+  <filter name="fuera_horario" string="Cargado después de empezar" domain="[('x_antes_de_turno','=',False)]"/>
+  <filter name="identico" string="Idéntico al anterior" domain="[('x_identico_anterior','=',True)]"/>
+  <filter name="tardia" string="Carga tardía" domain="[('x_carga_tardia','=',True)]"/>
+  <filter name="sin_verificar" string="Sin verificar" domain="[('x_verificado_hys','=',False)]"/>
+  <separator/>
+  <filter name="anulados" string="Anulados" domain="[('x_active','=',False)]"/>
+  <group>
+    <filter name="g_sector" string="Sector" context="{'group_by':'x_sector_id'}"/>
+    <filter name="g_turno" string="Turno" context="{'group_by':'x_turno_id'}"/>
+    <filter name="g_enc" string="Encargado" context="{'group_by':'x_encargado_id'}"/>
+    <filter name="g_res" string="Resultado" context="{'group_by':'x_resultado'}"/>
+    <filter name="g_sem" string="Semana" context="{'group_by':'x_fecha:week'}"/>
+  </group>
+</search>

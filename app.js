@@ -231,7 +231,8 @@ function vistaEnvios() {
         h("b", {}, `HYS-${e.formulario} · ${e.titulo}`), envioEnPrueba(e) ? [" ", h("span", { class: "badge-prueba" }, ETIQUETA_PRUEBA)] : "", h("br"),
         h("span", { class: "estado-envio" }, estado(e), e.estado === "enviado" ? ` (${e.respuesta?.name || ""})` : "", e.estado === "rechazado" ? `: ${e.error}` : ""),
         e.estado === "pendiente" && e.error ? h("small", {}, ` · último intento: ${e.error}`) : "",
-        tienePdfAts(e) ? [h("br"), botonPdfAts(e, { clase: "btn chico" })] : "",
+        tienePdfAts(e) ? [h("br"), botonPdfAts(e, { clase: "btn chico" })]
+          : e.formulario === "F08" && e.respuesta?.texto_validez ? [h("br"), h("small", { class: "ayuda" }, e.respuesta.texto_validez)] : "",
         h("br"), h("small", {}, mostrarFechaHora(e.creado))))) : h("p", { class: "ayuda" }, "No hay envíos todavía."),
       MODO_DEV ? panelDev(pintar) : "");
   };

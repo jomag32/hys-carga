@@ -1,0 +1,200 @@
+{
+ "generado": "2026-12-18T08:08:28",
+ "vistas": [
+  {
+   "id": 8494,
+   "name": "x_hys_ats.form.hys",
+   "type": "form",
+   "arch_db": "<form string=\"ATS de turno sectorial\">\n  <header>\n    <button name=\"2572\" type=\"action\" string=\"Marcar verificado\" class=\"btn-primary\" invisible=\"x_verificado_hys\"/>\n    <field name=\"x_resultado\" widget=\"statusbar\" readonly=\"1\"/>\n  </header>\n  <sheet>\n    <widget name=\"web_ribbon\" title=\"Anulado\" bg_color=\"text-bg-danger\" invisible=\"x_active\"/>\n    <div class=\"alert alert-danger\" role=\"alert\" invisible=\"not x_critico_en_no\">Hay un control crítico (★) en «No»: detener, corregir y verificar.</div>\n    <div class=\"alert alert-warning\" role=\"alert\" invisible=\"not x_identico_anterior\">Este ATS es idéntico al anterior del sector (posible llenado automático).</div>\n    <div class=\"alert alert-warning\" role=\"alert\" invisible=\"not x_carga_tardia\">Carga tardía: llegó a Odoo más de 24 h después de cargarse en el celular.</div>\n    <div class=\"oe_title\"><h1><field name=\"x_name\" readonly=\"1\" placeholder=\"Número automático\"/></h1></div>\n    <group>\n      <group string=\"Turno\">\n        <field name=\"x_empresa_id\" options=\"{'no_create': True, 'no_open': True}\"/><field name=\"x_sector_id\" options=\"{'no_create': True}\"/><field name=\"x_sector_requiere_ot\" invisible=\"1\"/><field name=\"x_ot_id\" invisible=\"not x_sector_requiere_ot\" required=\"x_sector_requiere_ot\" options=\"{'no_create': True}\"/><field name=\"x_turno_id\" domain=\"[('x_sector_id','=',x_sector_id)]\" options=\"{'no_create': True}\"/>\n        <field name=\"x_fecha\"/><field name=\"x_inicio_turno\"/><field name=\"x_fecha_hora_control\"/><field name=\"x_fecha_recepcion\" readonly=\"1\"/>\n        <field name=\"x_antes_de_turno\" readonly=\"1\"/><field name=\"x_codigo_ats\"/>\n      </group>\n      <group string=\"Responsables\">\n        <field name=\"x_encargado_id\" options=\"{'no_create': True}\"/><field name=\"x_autoriza_id\" options=\"{'no_create': True}\"/>\n        <field name=\"x_autorizacion_remota\"/><field name=\"x_cargado_por\" readonly=\"1\"/><field name=\"x_inspector_hys_id\" readonly=\"1\"/>\n        <field name=\"x_origen\"/><field name=\"x_active\" invisible=\"1\"/>\n      </group>\n    </group>\n    <group><field name=\"x_actividades\"/></group>\n    <separator string=\"Controles previos\"/>\n    <div class=\"alert alert-info\" role=\"alert\">No iniciar o suspender ante fugas, cargas inestables, equipos dañados, resguardos ausentes, falta de aislamiento de energía, tránsito sin control, derrames no controlados, incompatibilidades de almacenamiento o falta de controles críticos. Aislar, corregir y verificar antes de autorizar.</div>\n    <field name=\"x_linea_ids\">\n      <list editable=\"bottom\" decoration-danger=\"x_respuesta == 'no'\">\n        <field name=\"x_secuencia\" widget=\"handle\"/><field name=\"x_item_codigo\"/><field name=\"x_critico\"/><field name=\"x_name\"/>\n        <field name=\"x_respuesta\"/><field name=\"x_justificacion_na\"/><field name=\"x_criticidad\"/><field name=\"x_foto\" widget=\"image\" options=\"{'size': [60, 60]}\"/>\n        <field name=\"x_medida_correctiva\"/><field name=\"x_comentario\" optional=\"hide\"/>\n      </list>\n    </field>\n    <group string=\"Tareas fuera de rutina\"><field name=\"x_fuera_rutina\" widget=\"radio\" options=\"{'horizontal': true}\"/></group>\n    <field name=\"x_tarea_ids\" invisible=\"x_fuera_rutina != 'si'\">\n      <list editable=\"bottom\"><field name=\"x_secuencia\" widget=\"handle\"/><field name=\"x_paso\"/><field name=\"x_riesgo\"/><field name=\"x_control\"/><field name=\"x_responsable\"/></list>\n    </field>\n    <group>\n      <group string=\"Dotación y resultado\">\n        <field name=\"x_dotacion\"/><field name=\"x_charla_previa\"/><field name=\"x_cant_no\" readonly=\"1\"/><field name=\"x_critico_en_no\" readonly=\"1\"/>\n        <field name=\"x_resultado\" widget=\"radio\"/><field name=\"x_correccion\" required=\"x_resultado == 'autorizado_correccion'\" invisible=\"x_resultado != 'autorizado_correccion'\"/>\n        <field name=\"x_ats_anterior_id\"/><field name=\"x_identico_anterior\" readonly=\"1\"/><field name=\"x_carga_tardia\" readonly=\"1\"/>\n      </group>\n      <group string=\"Firmas\">\n        <field name=\"x_firma_encargado\" widget=\"signature\"/><field name=\"x_firma_autoriza\" widget=\"signature\"/>\n      </group>\n    </group>\n    <group><field name=\"x_observaciones\"/></group>\n    <group string=\"Verificación de HyS\">\n      <field name=\"x_verificado_hys\" readonly=\"1\"/><field name=\"x_verificado_el\" readonly=\"1\"/><field name=\"x_verificado_por_id\" readonly=\"1\"/><field name=\"x_verificacion_comentario\"/>\n    </group>\n    <field name=\"x_reemplazado_ids\" readonly=\"1\" invisible=\"not x_reemplazado_ids\"><list><field name=\"x_name\"/><field name=\"x_resultado\"/></list></field>\n    <group string=\"Ubicación (GPS)\" invisible=\"not x_gps_estado\">\n      <field name=\"x_gps_lat\" readonly=\"1\"/><field name=\"x_gps_lon\" readonly=\"1\"/><field name=\"x_gps_precision_m\" readonly=\"1\"/><field name=\"x_gps_fecha\" readonly=\"1\"/><field name=\"x_gps_estado\" readonly=\"1\"/>\n    </group>\n  </sheet>\n  <chatter/>\n</form>",
+   "active": true,
+   "inherit_id": false,
+   "write_date": "2026-11-03 17:25:51"
+  },
+  {
+   "id": 8495,
+   "name": "x_hys_ats.list.hys",
+   "type": "list",
+   "arch_db": "<list decoration-danger=\"x_resultado == 'no_autorizado'\" decoration-warning=\"x_resultado == 'autorizado_correccion'\" decoration-success=\"x_resultado == 'autorizado'\">\n  <field name=\"x_name\"/><field name=\"x_fecha\"/><field name=\"x_empresa_id\" optional=\"show\"/><field name=\"x_sector_id\"/><field name=\"x_turno_id\"/><field name=\"x_encargado_id\"/>\n  <field name=\"x_resultado\" widget=\"badge\"/><field name=\"x_cant_no\"/><field name=\"x_critico_en_no\"/><field name=\"x_antes_de_turno\"/>\n  <field name=\"x_identico_anterior\" optional=\"show\"/><field name=\"x_carga_tardia\" optional=\"hide\"/><field name=\"x_verificado_hys\"/>\n</list>",
+   "active": true,
+   "inherit_id": false,
+   "write_date": "2026-11-03 17:25:52"
+  },
+  {
+   "id": 8496,
+   "name": "x_hys_ats.kanban.hys",
+   "type": "kanban",
+   "arch_db": "<kanban default_group_by=\"x_resultado\">\n  <field name=\"x_critico_en_no\"/><field name=\"x_verificado_hys\"/>\n  <templates><t t-name=\"card\">\n    <field name=\"x_name\" class=\"fw-bold\"/><field name=\"x_fecha\"/><field name=\"x_sector_id\"/><field name=\"x_encargado_id\"/>\n    <div><span t-if=\"record.x_critico_en_no.raw_value\" class=\"badge text-bg-danger\">★ en No</span>\n    <span t-if=\"!record.x_verificado_hys.raw_value\" class=\"badge text-bg-secondary\">Sin verificar</span></div>\n  </t></templates>\n</kanban>",
+   "active": true,
+   "inherit_id": false,
+   "write_date": "2026-11-03 17:25:52"
+  },
+  {
+   "id": 8497,
+   "name": "x_hys_ats.calendar.hys",
+   "type": "calendar",
+   "arch_db": "<calendar date_start=\"x_fecha\" mode=\"month\" color=\"x_sector_id\" string=\"ATS por día\"><field name=\"x_name\"/><field name=\"x_resultado\"/></calendar>",
+   "active": true,
+   "inherit_id": false,
+   "write_date": "2026-11-03 17:25:52"
+  },
+  {
+   "id": 8499,
+   "name": "x_hys_ats.search.hys",
+   "type": "search",
+   "arch_db": "<search>\n  <field name=\"x_name\"/><field name=\"x_encargado_id\"/><field name=\"x_turno_id\"/>\n  <filter name=\"hoy\" string=\"Hoy\" domain=\"[('x_fecha','=',context_today().strftime('%Y-%m-%d'))]\"/>\n  <filter name=\"semana\" string=\"Últimos 7 días\" domain=\"[('x_fecha','&gt;=',(context_today() - relativedelta(days=7)).strftime('%Y-%m-%d'))]\"/>\n  <separator/>\n  <filter name=\"deposito\" string=\"Depósito Central\" domain=\"[('x_sector_id.x_codigo','=','deposito')]\"/>\n  <filter name=\"logistica\" string=\"Logística y Mant.\" domain=\"[('x_sector_id.x_codigo','=','logistica')]\"/>\n  <filter name=\"obra\" string=\"Obra\" domain=\"[('x_sector_id.x_codigo','=','obra')]\"/>\n  <separator/>\n  <filter name=\"no_aut\" string=\"No autorizado\" domain=\"[('x_resultado','=','no_autorizado')]\"/>\n  <filter name=\"critico\" string=\"Crítico en No\" domain=\"[('x_critico_en_no','=',True)]\"/>\n  <filter name=\"fuera_horario\" string=\"Cargado después de empezar\" domain=\"[('x_antes_de_turno','=',False)]\"/>\n  <filter name=\"identico\" string=\"Idéntico al anterior\" domain=\"[('x_identico_anterior','=',True)]\"/>\n  <filter name=\"tardia\" string=\"Carga tardía\" domain=\"[('x_carga_tardia','=',True)]\"/>\n  <filter name=\"sin_verificar\" string=\"Sin verificar\" domain=\"[('x_verificado_hys','=',False)]\"/>\n  <separator/>\n  <filter name=\"anulados\" string=\"Anulados\" domain=\"[('x_active','=',False)]\"/>\n  <group>\n    <filter name=\"g_sector\" string=\"Sector\" context=\"{'group_by':'x_sector_id'}\"/>\n    <filter name=\"g_turno\" string=\"Turno\" context=\"{'group_by':'x_turno_id'}\"/>\n    <filter name=\"g_enc\" string=\"Encargado\" context=\"{'group_by':'x_encargado_id'}\"/>\n    <filter name=\"g_res\" string=\"Resultado\" context=\"{'group_by':'x_resultado'}\"/>\n    <filter name=\"g_sem\" string=\"Semana\" context=\"{'group_by':'x_fecha:week'}\"/>\n  </group>\n</search>",
+   "active": true,
+   "inherit_id": false,
+   "write_date": "2026-11-03 17:25:52"
+  },
+  {
+   "id": 8573,
+   "name": "Odoo Studio: x_hys_ats.form.hys customization",
+   "type": "form",
+   "arch_db": "<data>\n  <xpath expr=\"/form//field[@name='x_empresa_id']\" position=\"attributes\">\n    <attribute name=\"required\">True</attribute>\n  </xpath>\n  <xpath expr=\"/form//field[@name='x_sector_id']\" position=\"attributes\">\n    <attribute name=\"required\">True</attribute>\n  </xpath>\n  <xpath expr=\"/form//field[@name='x_encargado_id']\" position=\"attributes\">\n    <attribute name=\"required\">True</attribute>\n  </xpath>\n  <xpath expr=\"/form//field[@name='x_autoriza_id']\" position=\"attributes\">\n    <attribute name=\"required\">False</attribute>\n  </xpath>\n</data>",
+   "active": true,
+   "inherit_id": [
+    8494,
+    "x_hys_ats.form.hys"
+   ],
+   "write_date": "2026-11-03 17:25:52"
+  },
+  {
+   "id": 8524,
+   "name": "hys_ats_pdf_documento",
+   "type": "qweb",
+   "arch_db": "<t t-name=\"studio_customization.hys_ats_pdf_documento\">\n<t t-set=\"data_report_margin_top\" t-value=\"12\"/><t t-set=\"data_report_header_spacing\" t-value=\"5\"/>\n<t t-call=\"web.html_container\">\n<t t-foreach=\"docs\" t-as=\"o\">\n<t t-call=\"web.basic_layout\">\n<t t-set=\"tz\" t-value=\"'America/Argentina/Buenos_Aires'\"/>\n<div class=\"page\" style=\"font-size:10pt;font-family:Arial,Helvetica,sans-serif;color:#222;\">\n<style>\n .hys-t{width:100%;border-collapse:collapse;margin-bottom:8px;page-break-inside:auto;}\n .hys-t td,.hys-t th{border:1px solid #888;padding:3px 5px;vertical-align:top;}\n .hys-t th{background:#e6ebf0;text-align:left;font-weight:bold;}\n .hys-t tr{page-break-inside:avoid;}\n .hys-h{background:#1f3b57;color:#fff;padding:3px 6px;font-weight:bold;margin:10px 0 4px 0;font-size:10.5pt;}\n .hys-crit td{background:#fdecea;}\n .hys-no{color:#b00020;font-weight:bold;}\n .hys-firma{height:42px;}\n .hys-l{color:#555;width:22%;}\n</style>\n<table style=\"width:100%;border-bottom:2px solid #1f3b57;margin-bottom:8px;\">\n <tr>\n  <td style=\"width:60%;\">\n   <t t-set=\"hys_emp\" t-value=\"o.env['hr.employee.public'].search([('id', '=', o.x_encargado_id.id)], limit=1) or o.env['hr.employee.public'].search([('id', '=', o.x_autoriza_id.id)], limit=1)\"/>\n   <t t-set=\"hys_co\" t-value=\"o.x_empresa_id or hys_emp.company_id or o.env.company\"/>\n   <img t-if=\"hys_co.logo\" t-att-src=\"image_data_uri(hys_co.logo)\" style=\"max-height:48px;max-width:180px;float:left;margin-right:8px;\"/>\n   <div style=\"font-size:14pt;font-weight:bold;color:#1f3b57;\" t-out=\"hys_co.name\"/>\n   <div style=\"font-size:9pt;color:#555;\">Higiene y Seguridad · F08 · ATS de turno sectorial (Análisis de Trabajo Seguro)</div>\n  </td>\n  <td style=\"width:40%;text-align:right;font-size:9pt;\">\n   <div style=\"font-size:13pt;font-weight:bold;\" t-out=\"o.x_name or 'ATS (sin número)'\"/>\n   <div>Planilla: <span t-out=\"o.x_codigo_ats or '-'\"/></div>\n   <div>Emitido: <span t-out=\"context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y %H:%M')\"/> (UTC-3)</div>\n  </td>\n </tr>\n</table>\n\n<table class=\"hys-t\">\n <tr><td class=\"hys-l\">Sector</td><td><b t-field=\"o.x_sector_id\"/></td>\n     <td class=\"hys-l\">Fecha del turno</td><td><b t-field=\"o.x_fecha\" t-options=\"{'widget':'date','format':'dd/MM/yyyy'}\"/></td></tr>\n <tr><td class=\"hys-l\">Turno</td><td><span t-out=\"o.x_turno_id.x_name or '-'\"/></td>\n     <td class=\"hys-l\">Inicio del turno</td><td><span t-field=\"o.x_inicio_turno\" t-options=\"{'widget':'datetime','tz_name':tz,'format':'dd/MM/yyyy HH:mm'}\"/></td></tr>\n <tr><td class=\"hys-l\">Autorización</td><td colspan=\"3\"><t t-if=\"o.x_autorizacion_remota\">Autorizó a distancia: firma de puño y letra en este papel</t><t t-else=\"\">En el lugar</t></td></tr>\n <tr><td class=\"hys-l\">Dotación presente</td><td><span t-out=\"o.x_dotacion\"/> · Charla previa: <b t-out=\"'Sí' if o.x_charla_previa else 'No'\"/></td>\n     <td class=\"hys-l\">Resultado</td><td><b t-field=\"o.x_resultado\" t-att-class=\"'hys-no' if o.x_resultado == 'no_autorizado' else ''\"/></td></tr>\n <tr><td class=\"hys-l\">Cargado</td><td colspan=\"3\"><span t-field=\"o.x_fecha_hora_control\" t-options=\"{'widget':'datetime','tz_name':tz,'format':'dd/MM/yyyy HH:mm'}\"/> (UTC-3) · <span t-field=\"o.x_origen\"/><t t-if=\"o.x_cargado_por\"> · por <span t-out=\"o.x_cargado_por\"/></t></td></tr>\n</table>\n\n<div class=\"hys-h\">Turno y actividades</div>\n<div style=\"white-space:pre-wrap;border:1px solid #888;padding:4px 6px;margin-bottom:8px;\" t-out=\"o.x_actividades or '-'\"/>\n\n<div class=\"hys-h\">Verificación previa 5S y seguridad <span style=\"font-weight:normal;font-size:9pt;\">(★ = control crítico)</span></div>\n<table class=\"hys-t\">\n <thead><tr><th style=\"width:9%;\">Código</th><th style=\"width:3%;\">★</th><th>Control</th><th style=\"width:8%;text-align:center;\">Resultado</th><th style=\"width:32%;\">Justificación / medida correctiva / comentario</th></tr></thead>\n <tbody>\n  <t t-foreach=\"o.x_linea_ids.sorted(lambda l: (l.x_secuencia, l.id))\" t-as=\"l\">\n   <tr t-att-class=\"'hys-crit' if l.x_critico else ''\">\n    <td t-out=\"l.x_item_codigo\"/>\n    <td style=\"text-align:center;\"><b t-if=\"l.x_critico\">★</b></td>\n    <td><span t-out=\"l.x_name\"/></td>\n    <td style=\"text-align:center;\" t-att-class=\"'hys-no' if l.x_respuesta == 'no' else ''\"><span t-field=\"l.x_respuesta\"/></td>\n    <td>\n     <div t-if=\"l.x_justificacion_na\">N/A: <span t-out=\"l.x_justificacion_na\"/></div>\n     <div t-if=\"l.x_criticidad\">Gravedad: <span t-field=\"l.x_criticidad\"/></div>\n     <div t-if=\"l.x_medida_correctiva\">Medida: <span t-out=\"l.x_medida_correctiva\"/></div>\n     <div t-if=\"l.x_comentario\" t-out=\"l.x_comentario\"/>\n    </td>\n   </tr>\n  </t>\n </tbody>\n</table>\n<div style=\"font-size:8.5pt;color:#555;margin:-4px 0 8px 0;\">Si un control crítico (★) es «No»: detener, corregir y verificar antes de empezar. Cada N/A va justificado.</div>\n\n<div class=\"hys-h\">Análisis por etapa de trabajo <span style=\"font-weight:normal;font-size:9pt;\">(tareas fuera de rutina: <t t-out=\"'Sí' if o.x_fuera_rutina == 'si' else 'No'\"/>)</span></div>\n<table class=\"hys-t\">\n <thead><tr><th style=\"width:4%;\">#</th><th>Tarea</th><th>Qué puede salir mal</th><th>Cómo lo evitamos</th><th style=\"width:16%;\">Responsable</th></tr></thead>\n <tbody>\n  <t t-foreach=\"o.x_tarea_ids.sorted(lambda t: (t.x_secuencia, t.id))\" t-as=\"t\">\n   <tr><td t-out=\"t_index + 1\"/><td t-out=\"t.x_paso\"/><td t-out=\"t.x_riesgo\"/><td t-out=\"t.x_control\"/><td t-out=\"t.x_responsable\"/></tr>\n  </t>\n  <tr t-if=\"not o.x_tarea_ids\"><td colspan=\"5\" style=\"color:#777;\">Sin tareas cargadas.</td></tr>\n </tbody>\n</table>\n\n<div style=\"page-break-inside:avoid;\"><div class=\"hys-h\">Cierre</div>\n<table class=\"hys-t\">\n <tr><td class=\"hys-l\">Qué se corrigió y quién verificó</td><td style=\"white-space:pre-wrap;\" t-out=\"o.x_correccion or '-'\"/></tr>\n <tr><td class=\"hys-l\">Observaciones y cambios durante el turno</td><td style=\"white-space:pre-wrap;\" t-out=\"o.x_observaciones or '-'\"/></tr>\n <tr t-if=\"o.x_ats_anterior_id\"><td class=\"hys-l\">Reemplaza al ATS</td><td t-out=\"o.x_ats_anterior_id.x_name\"/></tr>\n</table></div>\n\n<div style=\"page-break-inside:avoid;\">\n<div class=\"hys-h\">Charla previa y firmas</div>\n<div style=\"font-size:8.5pt;color:#555;margin-bottom:4px;\">Completar a mano: aclaración, DNI, firma de puño y letra y fecha/hora.</div>\n<table class=\"hys-t\">\n <thead><tr><th style=\"width:17%;\">Función</th><th style=\"width:27%;\">Aclaración</th><th style=\"width:13%;\">DNI</th><th>Firma</th><th style=\"width:15%;\">Fecha / hora</th></tr></thead>\n <tbody>\n  <tr><td>Encargado sectorial</td><td class=\"hys-firma\"/><td/><td class=\"hys-firma\"/><td/></tr>\n  <tr><td>Autorizante</td><td class=\"hys-firma\"/><td/><td class=\"hys-firma\"/><td/></tr>\n  <t t-set=\"filas\" t-value=\"max(o.x_dotacion or 0, 5)\"/>\n  <t t-foreach=\"range(filas)\" t-as=\"i\">\n   <tr><td>Trabajador <t t-out=\"i + 1\"/></td><td class=\"hys-firma\"/><td/><td class=\"hys-firma\"/><td/></tr>\n  </t>\n  <tr><td>H&amp;S (verificación según plan)</td><td class=\"hys-firma\"/><td/><td class=\"hys-firma\"/><td/></tr>\n </tbody>\n</table>\n\n</div>\n</div>\n</t>\n</t>\n</t>\n</t>",
+   "active": true,
+   "inherit_id": false,
+   "write_date": "2026-11-03 17:25:53"
+  }
+ ],
+ "automatizaciones": [
+  {
+   "id": 112,
+   "name": "HyS · R-ATS-0 Número de ATS (secuencia)",
+   "trigger": "on_create",
+   "active": true,
+   "action_server_ids": [
+    2569
+   ]
+  },
+  {
+   "id": 113,
+   "name": "HyS · R-ATS-1 Validar ATS",
+   "trigger": "on_create_or_write",
+   "active": true,
+   "action_server_ids": [
+    2570
+   ]
+  },
+  {
+   "id": 114,
+   "name": "HyS · R-ATS-2 Avisar a HyS (no autorizado / crítico / idéntico)",
+   "trigger": "on_create",
+   "active": true,
+   "action_server_ids": [
+    2571
+   ]
+  },
+  {
+   "id": 156,
+   "name": "HyS · Sector: x_sector_id → x_sector (compat) [x_hys_ats]",
+   "trigger": "on_create_or_write",
+   "active": true,
+   "action_server_ids": [
+    2673
+   ]
+  }
+ ],
+ "acciones_servidor": [
+  {
+   "id": 2572,
+   "name": "HyS · Marcar ATS verificado",
+   "state": "code",
+   "code": "# HyS · Marcar ATS verificado (botón; grupos Desarrollo y HyS responsable). Escribe solo el ATS.\nfor a in records:\n    a.write({'x_verificado_hys': True, 'x_verificado_el': datetime.datetime.now(), 'x_verificado_por_id': env.user.id})\n    a.message_post(body='ATS verificado por HyS (%s).' % env.user.name)\n",
+   "base_automation_id": false
+  },
+  {
+   "id": 2600,
+   "name": "HyS · PDF del ATS (backend)",
+   "state": "code",
+   "code": "# HyS · F08: devuelve el PDF del ATS en base64 (lo usa el backend hys-carga-api por RPC).\npdf, _tipo = env['ir.actions.report']._render_qweb_pdf('studio_customization.hys_ats_pdf_documento', [record.id])\naction = {'hys_pdf_b64': b64encode(pdf).decode(), 'nombre': '%s.pdf' % (record.x_name or ('ATS-%s' % record.id))}\n",
+   "base_automation_id": false
+  },
+  {
+   "id": 2569,
+   "name": "HyS · R-ATS-0 Número de ATS",
+   "state": "object_write",
+   "code": false,
+   "base_automation_id": [
+    112,
+    "HyS · R-ATS-0 Número de ATS (secuencia)"
+   ]
+  },
+  {
+   "id": 2570,
+   "name": "HyS · R-ATS-1 Validar ATS (código)",
+   "state": "code",
+   "code": "# HyS · R-ATS-1 · v1 (20/10/2026) · solo lee y frena (UserError). Escribe: nada.\ncfg = env['x_hys_config'].search([], limit=1)\nminimo = (cfg and cfg.x_ats_min_justif) or 10\nfor a in records:\n    if not a.x_linea_ids:\n        raise UserError('El ATS necesita los controles previos del sector.')\n    crit_no = a.x_linea_ids.filtered(lambda l: l.x_critico and l.x_respuesta == 'no')\n    if crit_no and a.x_resultado == 'autorizado':\n        raise UserError('Hay un punto crítico (★) en No: el turno no puede quedar Autorizado sin corregir.')\n    if a.x_resultado == 'autorizado_correccion' and not (a.x_correccion or '').strip():\n        raise UserError('«Autorizado tras corrección» necesita qué se corrigió y quién lo verificó.')\n    for l in a.x_linea_ids.filtered(lambda l: l.x_respuesta == 'na'):\n        if len((l.x_justificacion_na or '').strip()) < minimo:\n            raise UserError('Justificá el N/A en «%s» (mínimo %s caracteres).' % (l.x_name, minimo))\n    for l in a.x_linea_ids.filtered(lambda l: l.x_respuesta == 'no'):\n        if not l.x_criticidad or not l.x_foto:\n            raise UserError('El «No» en «%s» necesita gravedad y foto.' % l.x_name)\n    if a.x_fuera_rutina == 'si' and not a.x_tarea_ids:\n        raise UserError('Hay tareas fuera de rutina: cargá al menos una en el análisis por etapa.')\n    if (a.x_dotacion or 0) < 1:\n        raise UserError('La dotación tiene que ser 1 o más.')\n",
+   "base_automation_id": [
+    113,
+    "HyS · R-ATS-1 Validar ATS"
+   ]
+  },
+  {
+   "id": 2571,
+   "name": "HyS · R-ATS-2 Avisar (código)",
+   "state": "code",
+   "code": "# HyS · R-ATS-2 · v1 (20/10/2026) · crea una actividad «Revisar ATS» en el propio ATS. Pausa: Configuración HyS › Pausar avisos de ATS.\ncfg = env['x_hys_config'].search([], limit=1)\nif not (cfg and cfg.x_ats_avisos_pausados):\n    hys = env['res.groups'].sudo().browse(218).user_ids\n    for a in records:\n        motivos = []\n        if a.x_resultado == 'no_autorizado':\n            motivos.append('turno NO autorizado')\n        if a.x_critico_en_no or a.x_linea_ids.filtered(lambda l: l.x_critico and l.x_respuesta == 'no'):\n            motivos.append('control crítico (★) en No')\n        if a.x_identico_anterior:\n            motivos.append('ATS idéntico al anterior')\n        if not motivos:\n            continue\n        usuarios = hys | a.x_autoriza_id.sudo().user_id\n        for u in usuarios:\n            a.activity_schedule('mail.mail_activity_data_todo', user_id=u.id,\n                summary='Revisar ATS %s' % (a.x_name or ''), note=(lambda t: t[:1].upper() + t[1:])(', '.join(motivos)) + '.')\n",
+   "base_automation_id": [
+    114,
+    "HyS · R-ATS-2 Avisar a HyS (no autorizado / crítico / idéntico)"
+   ]
+  },
+  {
+   "id": 2649,
+   "name": "HyS · R-ATS-REC Recordatorio ATS pendientes",
+   "state": "code",
+   "code": "# HyS · R-ATS-REC v1 (29/10/2026). Lun-sáb. Escribe solo mail.activity en x_hys_ats.\nimport_hoy = datetime.datetime.now()\nif import_hoy.weekday() < 6:\n    FIAMA = 33\n    todo = env.ref('mail.mail_activity_data_todo')\n    def motivos(a):\n        m = []\n        if a.x_fecha and str(a.x_fecha) >= '2026-10-29' and a.x_autoriza_id.id != 204: m.append('falta autorización de Fiama Miños')\n        elif a.x_autoriza_id.id != 204: pass\n        elif a.x_autorizacion_remota and not a.x_firma_autoriza: m.append('autorizado a distancia sin firma')\n        if not a.x_verificado_hys: m.append('falta verificación HyS')\n        return m\n    acts = env['mail.activity'].search([('res_model', '=', 'x_hys_ats'), ('user_id', '=', FIAMA), ('summary', '=like', 'Revisar ATS %'), ('note', 'ilike', '[R-ATS-REC]')])\n    con_act = {}\n    for act in acts: con_act.setdefault(act.res_id, act)\n    for a in env['x_hys_ats'].search([]):\n        m = motivos(a)\n        act = con_act.pop(a.id, False)\n        if m and not act:\n            a.activity_schedule('mail.mail_activity_data_todo', user_id=FIAMA, date_deadline=import_hoy.date(),\n                summary='Revisar ATS %s' % (a.x_name or ''), note='[R-ATS-REC] ' + ', '.join(m).capitalize() + '.')\n        elif not m and act:\n            act.action_feedback(feedback='Resuelto: ATS autorizado y verificado.')\n    for act in con_act.values():\n        if not env['x_hys_ats'].browse(act.res_id).exists() or not motivos(env['x_hys_ats'].browse(act.res_id)):\n            act.action_feedback(feedback='Resuelto.')\n",
+   "base_automation_id": false
+  },
+  {
+   "id": 2673,
+   "name": "HyS · Sector: x_sector_id → x_sector (compat) [x_hys_ats] (código)",
+   "state": "code",
+   "code": "# HyS · mantiene el campo viejo x_sector (selection) alineado con x_sector_id, para rollback y lectores viejos.\nfor r in records:\n    sel = ['deposito', 'logistica', 'obra']\n    cod = r.x_sector_id.x_codigo or False\n    nuevo = cod if cod in sel else False\n    if r.x_sector != nuevo:\n        r.with_context(hys_sector_sync=True).write({'x_sector': nuevo})\n",
+   "base_automation_id": [
+    156,
+    "HyS · Sector: x_sector_id → x_sector (compat) [x_hys_ats]"
+   ]
+  }
+ ],
+ "crons": [
+  {
+   "id": 146,
+   "name": "HyS · R-ATS-REC Recordatorio ATS pendientes",
+   "active": true,
+   "interval_number": 1,
+   "interval_type": "days",
+   "nextcall": "2026-12-19 10:00:00",
+   "ir_actions_server_id": [
+    2649,
+    "HyS · R-ATS-REC Recordatorio ATS pendientes"
+   ]
+  },
+  {
+   "id": 43,
+   "name": "WhatsApp : Send In Queue Messages",
+   "active": true,
+   "interval_number": 1,
+   "interval_type": "hours",
+   "nextcall": "2026-12-18 11:22:49",
+   "ir_actions_server_id": [
+    770,
+    "WhatsApp : Send In Queue Messages"
+   ]
+  }
+ ],
+ "campos_validez": [],
+ "cantidad_ats": 97
+}

@@ -537,7 +537,21 @@ const simulado = {
     const ya = lista.find((x) => x.idempotency_key === clave);
     if (ya) return { ...ya.respuesta, repetido: true }; // mismo envío: misma respuesta (200), sin duplicar
     const n = lista.filter((x) => x.endpoint === `POST /api/v1${endpoint}`).length + 1;
-    const respuesta = { odoo_model: cuerpo.odoo.model, odoo_id: n, name: endpoint === "/fichas" ? `FR-SIM-${String(n).padStart(4, "0")}` : endpoint === "/ats" ? `ATS-SIM-${String(n).padStart(5, "0")}` : endpoint === "/eventos" ? `EV-SIM-${String(n).padStart(4, "0")}` : endpoint.startsWith("/desvios/") ? `D-SIM-${String(n).padStart(5, "0")}` : endpoint === "/vencimientos" ? `VEN-SIM-${String(n).padStart(4, "0")}` : `INS-2026-${String(n).padStart(5, "0")}`, simulado: true };
+    const respuesta = { odoo_model: cuerpo.odoo.model, odoo_id: n,
+      // F08 simulado: validez como la calcularía el backend (días corridos, contando el día de la fecha).
+      ...(endpoint === "/ats" && /^\d{4}-\d{2}-\d{2}$/.test(cuerpo.odoo?.vals?.x_fecha || "") ? (() => {
+        const f = cuerpo.odoo.vals.x_fecha; const nd = Math.min(5, Math.max(1, Number(cuerpo.odoo.vals.x_dias_validez) || 1));
+        const hasta = new Date(Date.parse(f + "T12:00:00Z") + (nd - 1) * 86400000).toISOString().slice(0, 10);
+        const dm = (x) => x.slice(8, 10) + "/" + x.slice(5, 7) + "/" + x.slice(0, 4);
+        return { dias_validez: nd, fecha: f, fecha_vencimiento: hasta, texto_validez: "Válido desde " + dm(f) + " hasta " + dm(hasta), vencido: false };
+      })() : {}),
+      // F08 simulado: validez como la calcularía el backend (días corridos, contando el día de la fecha).
+      ...(endpoint === "/ats" && /^\d{4}-\d{2}-\d{2}$/.test(cuerpo.odoo?.vals?.x_fecha || "") ? (() => {
+        const f = cuerpo.odoo.vals.x_fecha; const nd = Math.min(5, Math.max(1, Number(cuerpo.odoo.vals.x_dias_validez) || 1));
+        const hasta = new Date(Date.parse(f + "T12:00:00Z") + (nd - 1) * 86400000).toISOString().slice(0, 10);
+        const dm = (x) => x.slice(8, 10) + "/" + x.slice(5, 7) + "/" + x.slice(0, 4);
+        return { dias_validez: nd, fecha: f, fecha_vencimiento: hasta, texto_validez: "Válido desde " + dm(f) + " hasta " + dm(hasta), vencido: false };
+      })() : {}), name: endpoint === "/fichas" ? `FR-SIM-${String(n).padStart(4, "0")}` : endpoint === "/ats" ? `ATS-SIM-${String(n).padStart(5, "0")}` : endpoint === "/eventos" ? `EV-SIM-${String(n).padStart(4, "0")}` : endpoint.startsWith("/desvios/") ? `D-SIM-${String(n).padStart(5, "0")}` : endpoint === "/vencimientos" ? `VEN-SIM-${String(n).padStart(4, "0")}` : `INS-2026-${String(n).padStart(5, "0")}`, simulado: true };
     lista.unshift({ idempotency_key: clave, endpoint: `POST /api/v1${endpoint}`, recibido: new Date().toISOString(),
       respuesta, cuerpo: recortarBase64(cuerpo) });
     try { localStorage.setItem(CLAVE_ENVIADOS, JSON.stringify(lista.slice(0, 30))); }
