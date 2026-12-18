@@ -70,7 +70,7 @@ export function crearCatalogos(cliente) {
 
   async function leerInspectores() {
     if (inspectores.lista && Date.now() < inspectores.hasta) return inspectores;
-    const regs = await cliente().ejecutar("x_hys_inspector", "search_read", [[["x_active", "=", true]]],
+    const regs = await cliente().ejecutar("x_hys_inspector", "search_read", [[["x_active", "=", true], ["x_acceso_hys", "=", true]]],
       { fields: ["id", "x_name", "x_legajo", "x_tipo", "x_empresa", "x_rol", "x_sector", "x_sector_id"], order: "x_name, id" });
     const lista = [];
     for (const r of regs) {
@@ -87,7 +87,7 @@ export function crearCatalogos(cliente) {
   /** Inspector activo por id (para el envío y el login); null si no existe o está archivado. Sin caché.
    *  Incluye x_hys_password SOLO acá (servidor): la lista pública de /inspectores no lo pide ni lo expone. */
   async function buscarInspector(id) {
-    const r = await cliente().ejecutar("x_hys_inspector", "search_read", [[["id", "=", id], ["x_active", "=", true]]],
+    const r = await cliente().ejecutar("x_hys_inspector", "search_read", [[["id", "=", id], ["x_active", "=", true], ["x_acceso_hys", "=", true]]],
       { fields: ["id", "x_name", "x_legajo", "x_tipo", "x_empresa", "x_rol", "x_sector", "x_sector_id", "x_hys_password"], limit: 1 });
     const row = r[0] || null;
     if (!row) return null;

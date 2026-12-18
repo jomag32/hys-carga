@@ -8,7 +8,7 @@ const AHORA = Date.parse("2026-10-20T06:50:00-03:00");
 const FOTO = "data:image/jpeg;base64,AAAA";
 const mk = (pref, form, fid, n, extra = {}) => Array.from({ length: n }, (_, i) => ({ id: fid * 100 + i, x_codigo: `${pref}-${String(i + 1).padStart(2, "0")}`,
   x_name: `Control ${pref} ${i + 1}`, x_formulario: form, x_formulario_id: fid ? [fid, "F"] : false, x_bloque: "Chequeo", x_critico: i === 0,
-  x_secuencia: (i + 1) * 10, x_admite_na: i !== 0, x_version: "v1", x_active: true, ...extra }));
+  x_secuencia: (i + 1) * 10, x_admite_na: i !== 0, x_version: "v1", x_active: true, x_acceso_hys: true, ...extra }));
 const FORMS = [{ id: 1, x_codigo: "F08_DEP", x_tipo: "ats", x_secuencia: 10 }, { id: 2, x_codigo: "F08_LOG", x_tipo: "ats", x_secuencia: 20 },
   { id: 3, x_codigo: "F08_OBRA", x_tipo: "ats", x_secuencia: 30 }, { id: 7, x_codigo: "F08_7", x_tipo: "ats", x_secuencia: 40 },
   { id: 4, x_codigo: "F03", x_tipo: "f03", x_secuencia: 50 }];
@@ -18,12 +18,12 @@ const ITEMS = [...mk("F08D", "F08_DEP", 1, 10), ...mk("F08L", "F08_LOG", 2, 10),
   { ...mk("F08_7Z", false, 7, 1)[0], id: 798, x_codigo: "F08_7-99", x_active: false },
   ...mk("F03", "F03", 4, 3)];
 const SECT = [
-  { id: 1, x_name: "Depósito Central", x_codigo: "deposito", x_plantilla: "F08_DEP", x_formulario_id: [1, "ATS Depósito"], x_requiere_ot: false, x_secuencia: 10, x_ambito: "ats", x_active: true },
-  { id: 2, x_name: "Logística", x_codigo: "logistica", x_plantilla: "F08_LOG", x_formulario_id: [2, "ATS Log"], x_requiere_ot: false, x_secuencia: 20, x_ambito: "ats", x_active: true },
-  { id: 4, x_name: "Corte Laser", x_codigo: "corte_laser", x_plantilla: "F08_DEP", x_formulario_id: [7, "ATS Corte"], x_requiere_ot: false, x_secuencia: 30, x_ambito: "ats", x_active: true }];
+  { id: 1, x_name: "Depósito Central", x_codigo: "deposito", x_plantilla: "F08_DEP", x_formulario_id: [1, "ATS Depósito"], x_requiere_ot: false, x_secuencia: 10, x_ambito: "ats", x_active: true, x_acceso_hys: true },
+  { id: 2, x_name: "Logística", x_codigo: "logistica", x_plantilla: "F08_LOG", x_formulario_id: [2, "ATS Log"], x_requiere_ot: false, x_secuencia: 20, x_ambito: "ats", x_active: true, x_acceso_hys: true },
+  { id: 4, x_name: "Corte Laser", x_codigo: "corte_laser", x_plantilla: "F08_DEP", x_formulario_id: [7, "ATS Corte"], x_requiere_ot: false, x_secuencia: 30, x_ambito: "ats", x_active: true, x_acceso_hys: true }];
 const TURNOS = [
-  { id: 1, x_name: "Jornada", x_codigo: "jornada", x_sector: "deposito", x_sector_id: [1, "D"], x_hora_inicio: 7, x_dias: "0,1,2,3,4", x_encargado_id: [17, "E"], x_autoriza_id: [18, "G"], x_codigo_ats: "ATS-DEP-001", x_secuencia: 10, x_active: true },
-  { id: 5, x_name: "Jornada", x_codigo: "jornada", x_sector: false, x_sector_id: [4, "Corte Laser"], x_hora_inicio: 7, x_dias: "0,1,2,3,4", x_encargado_id: [17, "E"], x_autoriza_id: [18, "G"], x_codigo_ats: "ATS-LASER-001", x_secuencia: 30, x_active: true }];
+  { id: 1, x_name: "Jornada", x_codigo: "jornada", x_sector: "deposito", x_sector_id: [1, "D"], x_hora_inicio: 7, x_dias: "0,1,2,3,4", x_encargado_id: [17, "E"], x_autoriza_id: [18, "G"], x_codigo_ats: "ATS-DEP-001", x_secuencia: 10, x_active: true, x_acceso_hys: true },
+  { id: 5, x_name: "Jornada", x_codigo: "jornada", x_sector: false, x_sector_id: [4, "Corte Laser"], x_hora_inicio: 7, x_dias: "0,1,2,3,4", x_encargado_id: [17, "E"], x_autoriza_id: [18, "G"], x_codigo_ats: "ATS-LASER-001", x_secuencia: 30, x_active: true, x_acceso_hys: true }];
 
 const val = (r, c) => (Array.isArray(r[c]) ? r[c][0] : r[c]);
 function cumple(r, dom) { // notación polaca de Odoo: &, |, ! y hojas [campo, op, valor]
@@ -52,7 +52,7 @@ function armar({ sinModelo = false, sinCampoSector = false } = {}) {
     const sect = sinModelo ? SECT.map(({ x_formulario_id, ...x }) => x) : SECT;
     const base = { x_hys_formulario: FORMS, x_hys_sector: sect, x_hys_turno: TURNOS, x_hys_item_plantilla: items, x_hys_config: [{ x_ats_min_justif: 10, x_ats_horas_tardia: 24 }],
       "hr.employee": [{ id: 17, name: "Encargado Ejemplo", job_title: "E", company_id: [1, "X"], active: true }], "res.company": [{ id: 1, name: "COOP. EJEMPLO" }],
-      x_hys_inspector: [{ id: 2, x_name: "Inspector Ejemplo", x_legajo: "1", x_rol: "inspector", x_active: true }], x_hys_ats: db.x_hys_ats, x_hys_ats_linea: db.x_hys_ats_linea }[m] || [];
+      x_hys_inspector: [{ id: 2, x_name: "Inspector Ejemplo", x_legajo: "1", x_rol: "inspector", x_active: true, x_acceso_hys: true }], x_hys_ats: db.x_hys_ats, x_hys_ats_linea: db.x_hys_ats_linea }[m] || [];
     const r = base.filter((x) => cumple(x, args[0] || []));
     return kw.limit ? r.slice(0, kw.limit) : r;
   };

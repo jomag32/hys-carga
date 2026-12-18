@@ -87,7 +87,7 @@ export function crearDesvios(cliente, { ahora = () => new Date(), plazos = leerP
 
   async function autorizar(sesion) {
     if (!Number.isInteger(sesion?.inspector_id)) throw new ErrorEntrada(401, "Tu sesión venció: volvé a ingresar.");
-    const u = (await ej("x_hys_inspector", "search_read", [[["id", "=", sesion.inspector_id], ["x_active", "=", true]]],
+    const u = (await ej("x_hys_inspector", "search_read", [[["id", "=", sesion.inspector_id], ["x_active", "=", true], ["x_acceso_hys", "=", true]]],
       { fields: ["id", "x_name", "x_legajo", "x_tipo", "x_empresa", "x_rol"], limit: 1 }))[0];
     if (!u || !esRolHys(u.x_rol)) throw new ErrorEntrada(403, SOLO_HYS_DESVIOS);
     return u;

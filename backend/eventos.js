@@ -87,7 +87,7 @@ export function crearEventos(cliente, { ahora = () => new Date() } = {}) {
     }
     return { empleados, sectores: SECTORES_FABRICA, plazo_horas: PLAZO_HORAS };
   }
-  const leerInsp = async (id) => (await ej("x_hys_inspector", "search_read", [[["id", "=", id], ["x_active", "=", true]]],
+  const leerInsp = async (id) => (await ej("x_hys_inspector", "search_read", [[["id", "=", id], ["x_active", "=", true], ["x_acceso_hys", "=", true]]],
     { fields: ["id", "x_name", "x_legajo", "x_tipo", "x_empresa", "x_rol", "x_sector"], limit: 1 }))[0] || null;
   const resp = async (id, extra = {}) => {
     const r = (await ej("x_hys_evento", "read", [[id]], { fields: ["x_name", "x_cargado_en_plazo"] }))[0] || {};

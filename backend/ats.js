@@ -404,7 +404,7 @@ export function crearAts(cliente, { catalogos, departamentos = leerDepartamentos
   const domSector = (c, codigo) => (c.tabla && Number.isInteger(c.sectores[codigo]?.id) ? ["x_sector_id", "=", c.sectores[codigo].id] : ["x_sector", "=", codigo]);
   async function leerInspector(id, c = null) {
     const campos = ["id", "x_name", "x_legajo", "x_tipo", "x_empresa", "x_rol", "x_sector", ...(c?.tabla ? ["x_sector_id"] : [])];
-    const r = (await ej("x_hys_inspector", "search_read", [[["id", "=", id], ["x_active", "=", true]]], { fields: campos, limit: 1 }))[0] || null;
+    const r = (await ej("x_hys_inspector", "search_read", [[["id", "=", id], ["x_active", "=", true], ["x_acceso_hys", "=", true]]], { fields: campos, limit: 1 }))[0] || null;
     return r && c?.tabla ? { ...r, x_sector: codigoSector(r, c.sectores) } : r;
   }
   const leer = async (id) => {

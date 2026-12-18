@@ -17,11 +17,11 @@ const ITEMS = [
     x_bloque: "Chequeo · BORRADOR", x_critico: [2, 3, 4, 5, 6, 10].includes(i + 1), x_secuencia: (i + 1) * 10, x_admite_na: ![2, 3, 4, 5, 6, 10].includes(i + 1), x_version: "BORRADOR" }))];
 const EMPLEADOS = [{ id: 17, name: "Encargado Ejemplo", job_title: "Encargado", company_id: [3, "CORMET EJEMPLO"] }, { id: 16, name: "Otra Persona Ejemplo", job_title: "Operario", company_id: [1, "COOP. EL SOL EJEMPLO"] }];
 const EMPRESAS = [{ id: 1, name: "COOP. EL SOL EJEMPLO" }, { id: 3, name: "CORMET EJEMPLO" }, { id: 2, name: "OTRA EMPRESA" }]; // 18 no se puede leer (regla de RR. HH.)
-const INSPECTORES = [{ id: 2, x_name: "Inspector Ejemplo", x_legajo: "0001", x_rol: "inspector", x_active: true },
-  { id: 3, x_name: "Encargado Logística Ejemplo", x_legajo: "0003", x_rol: "encargado", x_sector: "logistica", x_active: true },
-  { id: 4, x_name: "Encargado Depósito Ejemplo", x_legajo: "0004", x_rol: "encargado", x_sector: "deposito", x_active: true },
-  { id: 5, x_name: "Encargado Obra Ejemplo", x_legajo: "0005", x_rol: "encargado", x_sector: "obra", x_active: true },
-  { id: 6, x_name: "Encargado Corte Ejemplo", x_legajo: "0006", x_rol: "encargado", x_sector: "sec_12", x_active: true }];
+const INSPECTORES = [{ id: 2, x_name: "Inspector Ejemplo", x_legajo: "0001", x_rol: "inspector", x_active: true, x_acceso_hys: true },
+  { id: 3, x_name: "Encargado Logística Ejemplo", x_legajo: "0003", x_rol: "encargado", x_sector: "logistica", x_active: true, x_acceso_hys: true },
+  { id: 4, x_name: "Encargado Depósito Ejemplo", x_legajo: "0004", x_rol: "encargado", x_sector: "deposito", x_active: true, x_acceso_hys: true },
+  { id: 5, x_name: "Encargado Obra Ejemplo", x_legajo: "0005", x_rol: "encargado", x_sector: "obra", x_active: true, x_acceso_hys: true },
+  { id: 6, x_name: "Encargado Corte Ejemplo", x_legajo: "0006", x_rol: "encargado", x_sector: "sec_12", x_active: true, x_acceso_hys: true }];
 const K = (n) => `6f1c2a9e-1111-4222-8333-${String(n).padStart(12, "0")}`;
 const FOTO = "data:image/jpeg;base64,AAAA";
 

@@ -26,7 +26,7 @@ function armar({ previos = [], ahora = AHORA, conValidez = true } = {}) {
       return [id];
     }
     const base = { x_hys_turno: TURNOS, x_hys_item_plantilla: ITEMS, x_hys_config: [{ x_ats_min_justif: 10 }], "hr.employee": [],
-      x_hys_inspector: [{ id: 2, x_name: "Inspector", x_rol: "inspector", x_active: true }], x_hys_ats: db.x_hys_ats }[m] || [];
+      x_hys_inspector: [{ id: 2, x_name: "Inspector", x_rol: "inspector", x_active: true, x_acceso_hys: true }], x_hys_ats: db.x_hys_ats }[m] || [];
     const dom = (args[0] || []).filter((d) => Array.isArray(d) && !["x_active", "active"].includes(d[0]));
     const r = base.filter((x) => dom.every((d) => cumple(x, d)));
     return kw.limit ? r.slice(0, kw.limit) : r;

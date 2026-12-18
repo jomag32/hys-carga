@@ -47,8 +47,8 @@ import { crearEventos } from "./eventos.js";
 import { crearVencimientos } from "./vencimientos.js";
 function falso() {
   const db = { x_hys_evento: [], x_hys_vencimiento_carga: [], x_hys_control_legal: [{ id: 5, x_name: "Control Ejemplo", x_estado: "sin_estado" }],
-    x_hys_inspector: [{ id: 1, x_name: "Inspector Ejemplo", x_rol: "inspector", x_active: true }, { id: 2, x_name: "Encargado Ejemplo", x_rol: "encargado", x_active: true },
-      { id: 3, x_name: "Responsable Ejemplo", x_rol: "responsable", x_active: true }, { id: 4, x_name: "Otro Ejemplo", x_rol: "otro", x_active: true }],
+    x_hys_inspector: [{ id: 1, x_name: "Inspector Ejemplo", x_rol: "inspector", x_active: true, x_acceso_hys: true }, { id: 2, x_name: "Encargado Ejemplo", x_rol: "encargado", x_active: true, x_acceso_hys: true },
+      { id: 3, x_name: "Responsable Ejemplo", x_rol: "responsable", x_active: true, x_acceso_hys: true }, { id: 4, x_name: "Otro Ejemplo", x_rol: "otro", x_active: true, x_acceso_hys: true }],
     "hr.employee": [{ id: 9, name: "Empleado Ejemplo", active: true }] };
   const ok = (r, [c, op, v]) => (op === "=" ? r[c] === v : true);
   return { db, cli: () => ({ async ejecutar(mo, me, args = [], kw = {}) {

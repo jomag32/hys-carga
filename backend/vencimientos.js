@@ -69,7 +69,7 @@ export function crearVencimientos(cliente, { ahora = () => new Date() } = {}) {
   /** Sesión de un usuario HyS activo; si no, ErrorEntrada 401/403. */
   async function autorizar(sesion) {
     if (!Number.isInteger(sesion?.inspector_id)) throw new ErrorEntrada(401, "Tu sesión venció: volvé a ingresar.");
-    const u = (await ej("x_hys_inspector", "search_read", [[["id", "=", sesion.inspector_id], ["x_active", "=", true]]], { fields: ["id", "x_rol"], limit: 1 }))[0];
+    const u = (await ej("x_hys_inspector", "search_read", [[["id", "=", sesion.inspector_id], ["x_active", "=", true], ["x_acceso_hys", "=", true]]], { fields: ["id", "x_rol"], limit: 1 }))[0];
     if (!u || !esRolHys(u.x_rol)) throw new ErrorEntrada(403, SOLO_HYS);
     return u;
   }
@@ -77,7 +77,7 @@ export function crearVencimientos(cliente, { ahora = () => new Date() } = {}) {
     if (!Number.isInteger(sesion?.inspector_id)) throw new ErrorEntrada(401, "Tu sesión venció: volvé a ingresar.");
     const clave = cuerpo?.idempotency_key;
     if (!UUID.test(clave || "")) throw new ErrorEntrada(422, "Clave de envío inválida");
-    const cargador = (await ej("x_hys_inspector", "search_read", [[["id", "=", sesion.inspector_id], ["x_active", "=", true]]],
+    const cargador = (await ej("x_hys_inspector", "search_read", [[["id", "=", sesion.inspector_id], ["x_active", "=", true], ["x_acceso_hys", "=", true]]],
       { fields: ["id", "x_name", "x_legajo", "x_tipo", "x_empresa", "x_rol"], limit: 1 }))[0];
     if (!cargador) throw new ErrorEntrada(422, "Quien carga ya no figura como activo en Odoo. Avisá a HyS.");
     if (!esRolHys(cargador.x_rol)) throw new ErrorEntrada(403, SOLO_HYS);

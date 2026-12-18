@@ -74,7 +74,7 @@ export function crearIngreso({ catalogos, claves = () => leerClaves(), secreto, 
     if (!Number.isInteger(inspector_id)) throw new ErrorIngreso(400, "Elegí tu nombre de la lista.", "datos");
     if (bloqueado(inspector_id)) throw new ErrorIngreso(429, "Demasiados intentos fallidos. Esperá 15 minutos o consultá a HyS.", "bloqueado");
     const insp = await catalogos.buscarInspector(inspector_id);
-    if (!insp) throw new ErrorIngreso(403, "Este inspector no está activo en Odoo (HyS > Inspectores). Consultá a HyS.", "inactivo");
+    if (!insp) throw new ErrorIngreso(403, "Este inspector no está activo o no tiene acceso a HyS en Odoo (HyS > Inspectores). Consultá a HyS.", "inactivo");
     const legajo = normalizarLegajo(insp.x_legajo || "");
     const esperada = claveDeInspector(insp, claves());
     if (!esperada) throw new ErrorIngreso(403, SIN_CLAVE, "sin_clave");
@@ -100,11 +100,13 @@ export function crearIngreso({ catalogos, claves = () => leerClaves(), secreto, 
     let p; try { p = JSON.parse(Buffer.from(datos, "base64url").toString("utf8")); } catch (e) { return null; }
     if (!Number.isInteger(p?.i) || typeof p.l !== "string" || !(p.e > ahora())) return null;
     let insp = null;
-    try { insp = await catalogos.buscarInspector(p.i); } catch (e) { insp = null; }
+    let errorOdoo = false;
+    try { insp = await catalogos.buscarInspector(p.i); } catch (e) { insp = null; errorOdoo = true; }
+    // Si Odoo respondió y el usuario ya no está activo o no tiene acceso a HyS → sesión inválida.
+    if (!errorOdoo && !insp) return null;
     // Inspector activo con legajo distinto al del token → inválido.
     if (insp && normalizarLegajo(insp.x_legajo || "") !== p.l) return null;
-    // Sin registro (archivado u Odoo caído): solo validamos contra el entorno (compat).
-    // Con registro: Odoo gana si x_hys_password no está vacío; si no, entorno.
+    // Si Odoo cayó: validamos contra el entorno (compat). Con registro: Odoo gana si x_hys_password no está vacío; si no, entorno.
     const clave = insp ? claveDeInspector(insp, claves()) : (claves().get(p.l) || null);
     if (!clave || !igual(firma, firmar(datos, llave(p.l, clave)))) return null;
     return { inspector_id: p.i, legajo: p.l };
