@@ -1,0 +1,111 @@
+<t t-name="studio_customization.hys_ats_pdf_documento">
+<t t-set="data_report_margin_top" t-value="12"/><t t-set="data_report_header_spacing" t-value="5"/>
+<t t-call="web.html_container">
+<t t-foreach="docs" t-as="o">
+<t t-call="web.basic_layout">
+<t t-set="tz" t-value="'America/Argentina/Buenos_Aires'"/>
+<div class="page" style="font-size:10pt;font-family:Arial,Helvetica,sans-serif;color:#222;">
+<style>
+ .hys-t{width:100%;border-collapse:collapse;margin-bottom:8px;page-break-inside:auto;}
+ .hys-t td,.hys-t th{border:1px solid #888;padding:3px 5px;vertical-align:top;}
+ .hys-t th{background:#e6ebf0;text-align:left;font-weight:bold;}
+ .hys-t tr{page-break-inside:avoid;}
+ .hys-h{background:#1f3b57;color:#fff;padding:3px 6px;font-weight:bold;margin:10px 0 4px 0;font-size:10.5pt;}
+ .hys-crit td{background:#fdecea;}
+ .hys-no{color:#b00020;font-weight:bold;}
+ .hys-firma{height:42px;}
+ .hys-l{color:#555;width:22%;}
+</style>
+<table style="width:100%;border-bottom:2px solid #1f3b57;margin-bottom:8px;">
+ <tr>
+  <td style="width:60%;">
+   <t t-set="hys_emp" t-value="o.env['hr.employee.public'].search([('id', '=', o.x_encargado_id.id)], limit=1) or o.env['hr.employee.public'].search([('id', '=', o.x_autoriza_id.id)], limit=1)"/>
+   <t t-set="hys_co" t-value="o.x_empresa_id or hys_emp.company_id or o.env.company"/>
+   <img t-if="hys_co.logo" t-att-src="image_data_uri(hys_co.logo)" style="max-height:48px;max-width:180px;float:left;margin-right:8px;"/>
+   <div style="font-size:14pt;font-weight:bold;color:#1f3b57;" t-out="hys_co.name"/>
+   <div style="font-size:9pt;color:#555;">Higiene y Seguridad · F08 · ATS de turno sectorial (Análisis de Trabajo Seguro)</div>
+  </td>
+  <td style="width:40%;text-align:right;font-size:9pt;">
+   <div style="font-size:13pt;font-weight:bold;" t-out="o.x_name or 'ATS (sin número)'"/>
+   <div>Planilla: <span t-out="o.x_codigo_ats or '-'"/></div>
+   <div>Emitido: <span t-out="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y %H:%M')"/> (UTC-3)</div>
+  </td>
+ </tr>
+</table>
+
+<table class="hys-t">
+ <tr><td class="hys-l">Sector</td><td><b t-field="o.x_sector_id"/></td>
+     <td class="hys-l">Fecha del turno</td><td><b t-field="o.x_fecha" t-options="{'widget':'date','format':'dd/MM/yyyy'}"/></td></tr>
+ <tr><td class="hys-l">Turno</td><td><span t-out="o.x_turno_id.x_name or '-'"/></td>
+     <td class="hys-l">Inicio del turno</td><td><span t-field="o.x_inicio_turno" t-options="{'widget':'datetime','tz_name':tz,'format':'dd/MM/yyyy HH:mm'}"/></td></tr>
+ <tr><td class="hys-l">Autorización</td><td colspan="3"><t t-if="o.x_autorizacion_remota">Autorizó a distancia: firma de puño y letra en este papel</t><t t-else="">En el lugar</t></td></tr>
+ <tr><td class="hys-l">Dotación presente</td><td><span t-out="o.x_dotacion"/> · Charla previa: <b t-out="'Sí' if o.x_charla_previa else 'No'"/></td>
+     <td class="hys-l">Resultado</td><td><b t-field="o.x_resultado" t-att-class="'hys-no' if o.x_resultado == 'no_autorizado' else ''"/></td></tr>
+ <tr><td class="hys-l">Cargado</td><td colspan="3"><span t-field="o.x_fecha_hora_control" t-options="{'widget':'datetime','tz_name':tz,'format':'dd/MM/yyyy HH:mm'}"/> (UTC-3) · <span t-field="o.x_origen"/><t t-if="o.x_cargado_por"> · por <span t-out="o.x_cargado_por"/></t></td></tr>
+</table>
+
+<div class="hys-h">Turno y actividades</div>
+<div style="white-space:pre-wrap;border:1px solid #888;padding:4px 6px;margin-bottom:8px;" t-out="o.x_actividades or '-'"/>
+
+<div class="hys-h">Verificación previa 5S y seguridad <span style="font-weight:normal;font-size:9pt;">(★ = control crítico)</span></div>
+<table class="hys-t">
+ <thead><tr><th style="width:9%;">Código</th><th style="width:3%;">★</th><th>Control</th><th style="width:8%;text-align:center;">Resultado</th><th style="width:32%;">Justificación / medida correctiva / comentario</th></tr></thead>
+ <tbody>
+  <t t-foreach="o.x_linea_ids.sorted(lambda l: (l.x_secuencia, l.id))" t-as="l">
+   <tr t-att-class="'hys-crit' if l.x_critico else ''">
+    <td t-out="l.x_item_codigo"/>
+    <td style="text-align:center;"><b t-if="l.x_critico">★</b></td>
+    <td><span t-out="l.x_name"/></td>
+    <td style="text-align:center;" t-att-class="'hys-no' if l.x_respuesta == 'no' else ''"><span t-field="l.x_respuesta"/></td>
+    <td>
+     <div t-if="l.x_justificacion_na">N/A: <span t-out="l.x_justificacion_na"/></div>
+     <div t-if="l.x_criticidad">Gravedad: <span t-field="l.x_criticidad"/></div>
+     <div t-if="l.x_medida_correctiva">Medida: <span t-out="l.x_medida_correctiva"/></div>
+     <div t-if="l.x_comentario" t-out="l.x_comentario"/>
+    </td>
+   </tr>
+  </t>
+ </tbody>
+</table>
+<div style="font-size:8.5pt;color:#555;margin:-4px 0 8px 0;">Si un control crítico (★) es «No»: detener, corregir y verificar antes de empezar. Cada N/A va justificado.</div>
+
+<div class="hys-h">Análisis por etapa de trabajo <span style="font-weight:normal;font-size:9pt;">(tareas fuera de rutina: <t t-out="'Sí' if o.x_fuera_rutina == 'si' else 'No'"/>)</span></div>
+<table class="hys-t">
+ <thead><tr><th style="width:4%;">#</th><th>Tarea</th><th>Qué puede salir mal</th><th>Cómo lo evitamos</th><th style="width:16%;">Responsable</th></tr></thead>
+ <tbody>
+  <t t-foreach="o.x_tarea_ids.sorted(lambda t: (t.x_secuencia, t.id))" t-as="t">
+   <tr><td t-out="t_index + 1"/><td t-out="t.x_paso"/><td t-out="t.x_riesgo"/><td t-out="t.x_control"/><td t-out="t.x_responsable"/></tr>
+  </t>
+  <tr t-if="not o.x_tarea_ids"><td colspan="5" style="color:#777;">Sin tareas cargadas.</td></tr>
+ </tbody>
+</table>
+
+<div style="page-break-inside:avoid;"><div class="hys-h">Cierre</div>
+<table class="hys-t">
+ <tr><td class="hys-l">Qué se corrigió y quién verificó</td><td style="white-space:pre-wrap;" t-out="o.x_correccion or '-'"/></tr>
+ <tr><td class="hys-l">Observaciones y cambios durante el turno</td><td style="white-space:pre-wrap;" t-out="o.x_observaciones or '-'"/></tr>
+ <tr t-if="o.x_ats_anterior_id"><td class="hys-l">Reemplaza al ATS</td><td t-out="o.x_ats_anterior_id.x_name"/></tr>
+</table></div>
+
+<div style="page-break-inside:avoid;">
+<div class="hys-h">Charla previa y firmas</div>
+<div style="font-size:8.5pt;color:#555;margin-bottom:4px;">Completar a mano: aclaración, DNI, firma de puño y letra y fecha/hora.</div>
+<table class="hys-t">
+ <thead><tr><th style="width:17%;">Función</th><th style="width:27%;">Aclaración</th><th style="width:13%;">DNI</th><th>Firma</th><th style="width:15%;">Fecha / hora</th></tr></thead>
+ <tbody>
+  <tr><td>Encargado sectorial</td><td class="hys-firma"/><td/><td class="hys-firma"/><td/></tr>
+  <tr><td>Autorizante</td><td class="hys-firma"/><td/><td class="hys-firma"/><td/></tr>
+  <t t-set="filas" t-value="max(o.x_dotacion or 0, 5)"/>
+  <t t-foreach="range(filas)" t-as="i">
+   <tr><td>Trabajador <t t-out="i + 1"/></td><td class="hys-firma"/><td/><td class="hys-firma"/><td/></tr>
+  </t>
+  <tr><td>H&amp;S (verificación según plan)</td><td class="hys-firma"/><td/><td class="hys-firma"/><td/></tr>
+ </tbody>
+</table>
+
+</div>
+</div>
+</t>
+</t>
+</t>
+</t>

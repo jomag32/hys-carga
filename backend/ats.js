@@ -97,6 +97,24 @@ export const diaOdoo = (fecha) => (new Date(fecha + "T12:00:00Z").getUTCDay() + 
 /** Inicio del turno: fecha + hora decimal de Argentina → ms UTC. */
 export const inicioTurno = (fecha, hora) => Date.parse(fecha + "T00:00:00Z") + Math.round(Number(hora) * 3600000) + OFFSET_AR_MS;
 export const horaTexto = (h) => `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
+/** Suma n días corridos a una fecha AAAA-MM-DD. */
+export const sumarDias = (fecha, n) => new Date(Date.parse(fecha + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+/** Validez del ATS (Jorge, 18/12/2026): de 1 a 5 días CORRIDOS, contando el día de la fecha del turno.
+ *  Vence = fecha + (días − 1). Lunes con 5 días → vale de lunes a viernes inclusive. */
+export const MAX_DIAS_VALIDEZ = 5;
+export const vencimientoDe = (fecha, dias) => sumarDias(fecha, Math.max(1, Number(dias) || 1) - 1);
+const ddmmaaaa = (f) => (typeof f === "string" && /^\d{4}-\d{2}-\d{2}/.test(f) ? f.slice(8, 10) + "/" + f.slice(5, 7) + "/" + f.slice(0, 4) : "");
+/** Datos de validez de un ATS leído de Odoo. ATS viejos (sin días ni vencimiento cargados) = 1 día: valen solo su fecha.
+ *  hoy = AAAA-MM-DD en Argentina. Vencido desde el día siguiente al vencimiento. */
+export function validezAts(a, hoy) {
+  const desde = a?.x_fecha || null;
+  const cargada = Number.isInteger(a?.x_dias_validez) && a.x_dias_validez >= 1;
+  const dias = cargada ? a.x_dias_validez : 1;
+  const hasta = a?.x_fecha_vencimiento || (desde ? vencimientoDe(desde, dias) : null);
+  const vencido = !!(hasta && hoy && hasta < hoy);
+  const texto = desde && hasta ? "Válido desde " + ddmmaaaa(desde) + " hasta " + ddmmaaaa(hasta) : null;
+  return { desde, hasta, dias, vencido, texto_validez: texto, sin_validez_cargada: !cargada };
+}
 
 /** Huella para «idéntico al anterior»: respuestas por código, N/A, actividades y dotación. */
 export function huella({ lineas, actividades, dotacion }) {
@@ -130,6 +148,13 @@ export function validarAts(cuerpo, ctx) {
     if (v.x_fecha > hoyAr(ahora + 86400000)) mal("x_fecha", "La fecha del turno no puede ser más de un día adelante");
     const dias = String(turno?.x_dias || "").split(",").map((s) => s.trim()).filter(Boolean).map(Number);
     if (turno && dias.length && !dias.includes(diaOdoo(v.x_fecha))) mal("x_fecha", `El turno «${turno.x_name}» no trabaja ese día`);
+  }
+  // Validez (18/12/2026): días corridos elegidos por el encargado, 1 a 5, contando el día de la fecha. Si no viene (app vieja) = 1.
+  let diasValidez = 1;
+  if (v.x_dias_validez !== undefined && v.x_dias_validez !== null && v.x_dias_validez !== false && v.x_dias_validez !== "") {
+    const n = typeof v.x_dias_validez === "string" && /^\d+$/.test(v.x_dias_validez.trim()) ? Number(v.x_dias_validez) : v.x_dias_validez;
+    if (!Number.isInteger(n) || n < 1 || n > MAX_DIAS_VALIDEZ) mal("x_dias_validez", "Elegí cuántos días vale el ATS (de 1 a " + MAX_DIAS_VALIDEZ + " días corridos)");
+    else diasValidez = n;
   }
   const control = instante(v.x_fecha_hora_control);
   if (!Number.isFinite(control)) mal("x_fecha_hora_control", "Falta la fecha y hora de carga (con zona)");
@@ -233,6 +258,8 @@ export function validarAts(cuerpo, ctx) {
   if (sec?.requiere_ot && Number.isInteger(otId) && otId > 0) vals.x_ot_id = otId;
   if (turno?.x_codigo_ats) vals.x_codigo_ats = turno.x_codigo_ats;
   if (Number.isInteger(v.x_ats_anterior_id) && v.x_ats_anterior_id > 0) vals.x_ats_anterior_id = v.x_ats_anterior_id;
+  // No se escribe directo: recibir() lo guarda solo si Odoo ya tiene los campos de validez.
+  vals.__dias_validez = diasValidez;
   return { errores, vals };
 }
 
@@ -267,6 +294,21 @@ export function crearAts(cliente, { catalogos, departamentos = leerDepartamentos
       obraOkCache = false;
     }
     return obraOkCache;
+  }
+
+  /** ¿Odoo ya tiene los campos de validez del ATS (x_dias_validez, x_fecha_vencimiento)? Se relee cada 5 min. */
+  let valCache = null, valHasta = 0;
+  async function validezHabilitada() {
+    if (valCache !== null && ahora() < valHasta) return valCache;
+    try {
+      const fg = await ej("x_hys_ats", "fields_get", [["x_dias_validez", "x_fecha_vencimiento"]], { attributes: ["type"] });
+      valCache = !!fg?.x_dias_validez && !!fg?.x_fecha_vencimiento;
+    } catch (e) {
+      console.log("ats: no se pudo detectar campos de validez", e instanceof ErrorOdoo ? e.message : e?.name);
+      valCache = false;
+    }
+    valHasta = ahora() + CACHE_MS;
+    return valCache;
   }
 
   async function leerCatalogoOdoo() {
@@ -345,9 +387,17 @@ export function crearAts(cliente, { catalogos, departamentos = leerDepartamentos
   async function delDia(sector, fecha) {
     const c = await catalogoInterno();
     if (!c.sectores[sector] || !esDia(fecha)) throw new ErrorEntrada(400, "?sector=<código del sector>&fecha=AAAA-MM-DD");
-    const r = await ej("x_hys_ats", "search_read", [[domSector(c, sector), ["x_fecha", "=", fecha], ["x_active", "=", true]]],
-      { fields: ["id", "x_name", "x_turno_id", "x_resultado"], order: "id" });
-    return r.map((a) => ({ id: a.id, name: a.x_name || null, turno_id: m2oId(a.x_turno_id), resultado: a.x_resultado }));
+    // ATS del sector que CUBREN esa fecha: cargados ese día, o cargados antes y todavía vigentes (validez de varios días).
+    const conValidez = await validezHabilitada();
+    const dom = conValidez
+      ? [domSector(c, sector), ["x_active", "=", true], ["x_fecha", "<=", fecha], ["x_fecha", ">=", sumarDias(fecha, -(MAX_DIAS_VALIDEZ - 1))]]
+      : [domSector(c, sector), ["x_fecha", "=", fecha], ["x_active", "=", true]];
+    const campos = ["id", "x_name", "x_turno_id", "x_resultado", "x_fecha", ...(conValidez ? ["x_dias_validez", "x_fecha_vencimiento"] : [])];
+    const r = await ej("x_hys_ats", "search_read", [dom], { fields: campos, order: "id" });
+    const hoy = hoyAr(ahora());
+    return r.map((a) => ({ a, vz: validezAts(a, hoy) })).filter(({ vz }) => vz.desde && vz.hasta && vz.desde <= fecha && fecha <= vz.hasta)
+      .map(({ a, vz }) => ({ id: a.id, name: a.x_name || null, turno_id: m2oId(a.x_turno_id), resultado: a.x_resultado,
+        fecha: vz.desde, dias_validez: vz.dias, fecha_vencimiento: vz.hasta, vencido: vz.vencido, texto_validez: vz.texto_validez }));
   }
 
   /** Dominio por sector: x_sector_id con tabla, x_sector (selection) sin ella. */
@@ -357,16 +407,26 @@ export function crearAts(cliente, { catalogos, departamentos = leerDepartamentos
     const r = (await ej("x_hys_inspector", "search_read", [[["id", "=", id], ["x_active", "=", true]]], { fields: campos, limit: 1 }))[0] || null;
     return r && c?.tabla ? { ...r, x_sector: codigoSector(r, c.sectores) } : r;
   }
-  const leer = async (id) => (await ej("x_hys_ats", "search_read", [[["id", "=", id]]],
-    { fields: ["id", "x_name", "x_resultado", "x_antes_de_turno", "x_identico_anterior", "x_carga_tardia"], limit: 1, context: { active_test: false } }))[0] || { id };
+  const leer = async (id) => {
+    const conValidez = await validezHabilitada();
+    return (await ej("x_hys_ats", "search_read", [[["id", "=", id]]],
+      { fields: ["id", "x_name", "x_resultado", "x_antes_de_turno", "x_identico_anterior", "x_carga_tardia", "x_fecha", ...(conValidez ? ["x_dias_validez", "x_fecha_vencimiento"] : [])],
+        limit: 1, context: { active_test: false } }))[0] || { id };
+  };
   const respuesta = (r, extra = {}) => ({ odoo_model: "x_hys_ats", odoo_id: r.id, id: r.id, name: r.x_name || null, resultado: r.x_resultado || null,
     antes_de_turno: !!r.x_antes_de_turno, identico_anterior: !!r.x_identico_anterior, carga_tardia: !!r.x_carga_tardia, ...extra });
+
+  async function respuestaConValidez(r, extra = {}) {
+    const conValidez = await validezHabilitada();
+    const vz = validezAts(r, hoyAr(ahora()));
+    return respuesta(r, { validez_guardada: conValidez, dias_validez: vz.dias, fecha: vz.desde, fecha_vencimiento: vz.hasta, texto_validez: vz.texto_validez, vencido: vz.vencido, ...extra });
+  }
 
   async function recibir(cuerpo, { sesion = null } = {}) {
     const idCargador = sesion?.inspector_id;
     if (!Number.isInteger(idCargador)) throw new ErrorEntrada(401, "Tu sesión venció o cambió tu contraseña: tocá «Salir» y volvé a ingresar con tu contraseña.");
     const clave = cuerpo?.idempotency_key;
-    if (UUID.test(clave || "") && porClave.has(clave)) return { estado: 200, cuerpo: respuesta(await leer(porClave.get(clave)), { repetido: true }) };
+    if (UUID.test(clave || "") && porClave.has(clave)) return { estado: 200, cuerpo: await respuestaConValidez(await leer(porClave.get(clave)), { repetido: true }) };
     if (UUID.test(clave || "") && enCurso.has(clave)) return enCurso.get(clave);
     const p = (async () => {
       const c = await catalogoInterno();
@@ -388,15 +448,19 @@ export function crearAts(cliente, { catalogos, departamentos = leerDepartamentos
 
       return enSerie(async () => {
         const ya = (await ej("x_hys_ats", "search_read", [[["x_idempotency_key", "=", clave]]], { fields: ["id"], limit: 1, context: { active_test: false } }))[0];
-        if (ya) { porClave.set(clave, ya.id); return { estado: 200, cuerpo: respuesta(await leer(ya.id), { repetido: true }) }; }
-        // D-09 · uno válido por sector, fecha y turno; tras «No autorizado» se permite uno nuevo que lo reemplaza.
+        if (ya) { porClave.set(clave, ya.id); return { estado: 200, cuerpo: await respuestaConValidez(await leer(ya.id), { repetido: true }) }; }
+        // Varios ATS por día y por sector (Jorge, 18/12/2026): se quitó el bloqueo D-09 («Ya hay un ATS para este turno»).
+        // El doble envío accidental del MISMO formulario sigue protegido por la clave de envío (idempotency_key), arriba y en memoria.
+        // «Reemplaza al ATS» (x_ats_anterior_id) solo cuando el ATS anterior de ese sector, fecha y turno quedó «No autorizado» (D-10).
         const delTurno = await ej("x_hys_ats", "search_read", [[domSector(c, v.x_sector), ["x_fecha", "=", vals.x_fecha], ["x_turno_id", "=", vals.x_turno_id], ["x_active", "=", true]]],
-          { fields: ["id", "x_name", "x_resultado"], order: "id desc" });
-        const valido = delTurno.find((a) => a.x_resultado !== "no_autorizado");
-        if (valido) throw new ErrorEntrada(409, `Ya hay un ATS para este turno (${valido.x_name || `id ${valido.id}`}). Si hay que corregirlo, avisá a HyS.`,
-          { codigo: "ats_existente", ats: { id: valido.id, name: valido.x_name || null, resultado: valido.x_resultado } });
-        if (delTurno.length) vals.x_ats_anterior_id = delTurno[0].id;
+          { fields: ["id", "x_name", "x_resultado"], order: "id desc", limit: 1 });
+        if (delTurno.length && delTurno[0].x_resultado === "no_autorizado") vals.x_ats_anterior_id = delTurno[0].id;
         else delete vals.x_ats_anterior_id;
+        // Validez: se guarda solo si Odoo ya tiene los campos (si no, el ATS se crea igual, como antes).
+        const diasValidez = vals.__dias_validez || 1;
+        delete vals.__dias_validez;
+        const conValidez = await validezHabilitada();
+        if (conValidez) { vals.x_dias_validez = diasValidez; vals.x_fecha_vencimiento = vencimientoDe(vals.x_fecha, diasValidez); }
         // D-12 · idéntico al último ATS del sector
         const ant = (await ej("x_hys_ats", "search_read", [[domSector(c, v.x_sector), ["x_active", "=", true]]],
           { fields: ["id", "x_actividades", "x_dotacion", "x_linea_ids"], order: "x_fecha desc, id desc", limit: 1 }))[0];
@@ -415,7 +479,10 @@ export function crearAts(cliente, { catalogos, departamentos = leerDepartamentos
         porClave.set(clave, id);
         await ej("x_hys_ats", "message_post", [[id]], { body: `Cargado desde la app hys-carga por ${txt}.` })
           .catch((e) => console.log("ats: no se pudo dejar la nota", e instanceof ErrorOdoo ? e.message : e?.name));
-        return { estado: 201, cuerpo: respuesta(await leer(id)) };
+        const creado = await leer(id);
+        const vz = validezAts({ ...creado, x_fecha: vals.x_fecha, ...(conValidez ? { x_dias_validez: diasValidez, x_fecha_vencimiento: vals.x_fecha_vencimiento } : {}) }, hoyAr(ahora()));
+        return { estado: 201, cuerpo: respuesta(creado, { validez_guardada: conValidez, dias_validez: vz.dias, fecha: vz.desde, fecha_vencimiento: vz.hasta,
+          texto_validez: vz.texto_validez, vencido: vz.vencido }) };
       });
     })().finally(() => enCurso.delete(clave));
     if (UUID.test(clave || "")) enCurso.set(clave, p);
@@ -446,7 +513,7 @@ export function crearAts(cliente, { catalogos, departamentos = leerDepartamentos
     return { pdf: buf, nombre };
   }
 
-  return { catalogo, delDia, recibir, pdf, obraHabilitada, olvidar: () => { cat = null; obraOkCache = null; } };
+  return { catalogo, delDia, recibir, pdf, obraHabilitada, validezHabilitada, olvidar: () => { cat = null; obraOkCache = null; valCache = null; } };
 }
 
 /** ODOO_ATS_PDF_ACCION_ID = id de la acción de servidor «HyS · PDF del ATS (backend)» en Odoo. Sin ella, el PDF responde 503. */

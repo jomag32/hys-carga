@@ -15,5 +15,11 @@ export function botonPdfAts(env, { clase = "btn secundario" } = {}) {
     catch (e) { nota.textContent = `No se pudo bajar el PDF: ${e.message}`; }
     finally { btn.disabled = false; }
   } }, "📄 Descargar PDF");
-  return h("span", { class: "pdf-ats" }, btn, " ", nota);
+  // Validez (18/12/2026): «Válido desde … hasta …» y «Vencido» si ya pasó el vencimiento (hora de Argentina).
+  const r = env.respuesta || {};
+  const hoy = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+  const vencido = !!r.vencido || !!(r.fecha_vencimiento && r.fecha_vencimiento < hoy);
+  const validez = r.texto_validez ? h("small", { class: "ayuda pdf-ats-validez" }, r.texto_validez + (vencido ? " · " : ""),
+    vencido ? h("b", { class: "pdf-ats-vencido" }, "Vencido: ya no se puede utilizar") : "") : "";
+  return h("span", { class: "pdf-ats" }, validez ? [validez, h("br")] : "", btn, " ", nota);
 }

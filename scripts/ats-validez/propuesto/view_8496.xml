@@ -1,0 +1,10 @@
+<kanban default_group_by="x_resultado">
+  <field name="x_critico_en_no"/><field name="x_verificado_hys"/><field name="x_estado_validez"/><field name="x_validez_texto"/>
+  <templates><t t-name="card">
+    <field name="x_name" class="fw-bold"/><field name="x_fecha"/><field name="x_sector_id"/><field name="x_encargado_id"/>
+    <div><span t-if="record.x_critico_en_no.raw_value" class="badge text-bg-danger">★ en No</span>
+    <span t-if="!record.x_verificado_hys.raw_value" class="badge text-bg-secondary">Sin verificar</span>
+    <span t-if="record.x_estado_validez.raw_value == 'vencido'" class="badge text-bg-warning">Vencido</span></div>
+    <div class="text-muted"><field name="x_validez_texto"/></div>
+  </t></templates>
+</kanban>

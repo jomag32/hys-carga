@@ -1,0 +1,5 @@
+<list decoration-danger="x_resultado == 'no_autorizado'" decoration-warning="x_resultado == 'autorizado_correccion'" decoration-success="x_resultado == 'autorizado'">
+  <field name="x_name"/><field name="x_fecha"/><field name="x_empresa_id" optional="show"/><field name="x_sector_id"/><field name="x_turno_id"/><field name="x_encargado_id"/>
+  <field name="x_resultado" widget="badge"/><field name="x_cant_no"/><field name="x_critico_en_no"/><field name="x_antes_de_turno"/>
+  <field name="x_identico_anterior" optional="show"/><field name="x_carga_tardia" optional="hide"/><field name="x_verificado_hys"/>
+</list>

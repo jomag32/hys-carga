@@ -1,0 +1,58 @@
+<form string="ATS de turno sectorial">
+  <header>
+    <button name="2572" type="action" string="Marcar verificado" class="btn-primary" invisible="x_verificado_hys"/>
+    <field name="x_resultado" widget="statusbar" readonly="1"/>
+  </header>
+  <sheet>
+    <widget name="web_ribbon" title="Anulado" bg_color="text-bg-danger" invisible="x_active"/>
+    <div class="alert alert-danger" role="alert" invisible="not x_critico_en_no">Hay un control crítico (★) en «No»: detener, corregir y verificar.</div>
+    <div class="alert alert-warning" role="alert" invisible="not x_identico_anterior">Este ATS es idéntico al anterior del sector (posible llenado automático).</div>
+    <div class="alert alert-warning" role="alert" invisible="not x_carga_tardia">Carga tardía: llegó a Odoo más de 24 h después de cargarse en el celular.</div>
+    <div class="oe_title"><h1><field name="x_name" readonly="1" placeholder="Número automático"/></h1></div>
+    <group>
+      <group string="Turno">
+        <field name="x_empresa_id" options="{'no_create': True, 'no_open': True}"/><field name="x_sector_id" options="{'no_create': True}"/><field name="x_sector_requiere_ot" invisible="1"/><field name="x_ot_id" invisible="not x_sector_requiere_ot" required="x_sector_requiere_ot" options="{'no_create': True}"/><field name="x_turno_id" domain="[('x_sector_id','=',x_sector_id)]" options="{'no_create': True}"/>
+        <field name="x_fecha"/><field name="x_inicio_turno"/><field name="x_fecha_hora_control"/><field name="x_fecha_recepcion" readonly="1"/>
+        <field name="x_antes_de_turno" readonly="1"/><field name="x_codigo_ats"/>
+      </group>
+      <group string="Responsables">
+        <field name="x_encargado_id" options="{'no_create': True}"/><field name="x_autoriza_id" options="{'no_create': True}"/>
+        <field name="x_autorizacion_remota"/><field name="x_cargado_por" readonly="1"/><field name="x_inspector_hys_id" readonly="1"/>
+        <field name="x_origen"/><field name="x_active" invisible="1"/>
+      </group>
+    </group>
+    <group><field name="x_actividades"/></group>
+    <separator string="Controles previos"/>
+    <div class="alert alert-info" role="alert">No iniciar o suspender ante fugas, cargas inestables, equipos dañados, resguardos ausentes, falta de aislamiento de energía, tránsito sin control, derrames no controlados, incompatibilidades de almacenamiento o falta de controles críticos. Aislar, corregir y verificar antes de autorizar.</div>
+    <field name="x_linea_ids">
+      <list editable="bottom" decoration-danger="x_respuesta == 'no'">
+        <field name="x_secuencia" widget="handle"/><field name="x_item_codigo"/><field name="x_critico"/><field name="x_name"/>
+        <field name="x_respuesta"/><field name="x_justificacion_na"/><field name="x_criticidad"/><field name="x_foto" widget="image" options="{'size': [60, 60]}"/>
+        <field name="x_medida_correctiva"/><field name="x_comentario" optional="hide"/>
+      </list>
+    </field>
+    <group string="Tareas fuera de rutina"><field name="x_fuera_rutina" widget="radio" options="{'horizontal': true}"/></group>
+    <field name="x_tarea_ids" invisible="x_fuera_rutina != 'si'">
+      <list editable="bottom"><field name="x_secuencia" widget="handle"/><field name="x_paso"/><field name="x_riesgo"/><field name="x_control"/><field name="x_responsable"/></list>
+    </field>
+    <group>
+      <group string="Dotación y resultado">
+        <field name="x_dotacion"/><field name="x_charla_previa"/><field name="x_cant_no" readonly="1"/><field name="x_critico_en_no" readonly="1"/>
+        <field name="x_resultado" widget="radio"/><field name="x_correccion" required="x_resultado == 'autorizado_correccion'" invisible="x_resultado != 'autorizado_correccion'"/>
+        <field name="x_ats_anterior_id"/><field name="x_identico_anterior" readonly="1"/><field name="x_carga_tardia" readonly="1"/>
+      </group>
+      <group string="Firmas">
+        <field name="x_firma_encargado" widget="signature"/><field name="x_firma_autoriza" widget="signature"/>
+      </group>
+    </group>
+    <group><field name="x_observaciones"/></group>
+    <group string="Verificación de HyS">
+      <field name="x_verificado_hys" readonly="1"/><field name="x_verificado_el" readonly="1"/><field name="x_verificado_por_id" readonly="1"/><field name="x_verificacion_comentario"/>
+    </group>
+    <field name="x_reemplazado_ids" readonly="1" invisible="not x_reemplazado_ids"><list><field name="x_name"/><field name="x_resultado"/></list></field>
+    <group string="Ubicación (GPS)" invisible="not x_gps_estado">
+      <field name="x_gps_lat" readonly="1"/><field name="x_gps_lon" readonly="1"/><field name="x_gps_precision_m" readonly="1"/><field name="x_gps_fecha" readonly="1"/><field name="x_gps_estado" readonly="1"/>
+    </group>
+  </sheet>
+  <chatter/>
+</form>
